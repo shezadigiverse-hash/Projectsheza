@@ -3,20 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Ayo Menggambar! — Game PAUD</title>
+  <title>Ayo Menggambar! — Studio Gambar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <h1>🎨 Ayo Menggambar!</h1>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🖌️</span>
+        <div class="brand-text">
+          <h1>Ayo Menggambar!</h1>
+          <span class="brand-sub">Studio Gambar</span>
+        </div>
+      </div>
+
       <div class="top-actions">
-        <button type="button" id="btnPicker" class="btn btn-ghost" title="Buka panel warna">
-          <span aria-hidden="true">🎨</span><span>Warna</span>
-        </button>
         <button type="button" id="btnGallery" class="btn btn-ghost" title="Buka galeri gambar">
           <span aria-hidden="true">🖼️</span><span>Galeri</span>
         </button>
@@ -35,30 +39,52 @@
       </div>
     </header>
 
-    <main class="board" id="board">
-      <canvas id="canvas" aria-label="Kanvas menggambar"></canvas>
-    </main>
+    <main class="workspace">
+      <aside class="tool-rail" role="toolbar" aria-label="Alat menggambar">
+        <div class="rail-group">
+          <span class="rail-label">Alat</span>
+          <button type="button" id="toolBrush" class="tool active" title="Kuas" aria-label="Kuas">
+            <span class="tool-icon" aria-hidden="true">🖍️</span>
+            <span class="tool-name">Kuas</span>
+          </button>
+          <button type="button" id="toolEraser" class="tool" title="Penghapus" aria-label="Penghapus">
+            <span class="tool-icon" aria-hidden="true">🧽</span>
+            <span class="tool-name">Hapus</span>
+          </button>
+        </div>
 
-    <footer class="toolbar">
-      <div class="group tools" role="group" aria-label="Alat menggambar">
-        <button type="button" id="toolBrush" class="tool active" title="Kuas" aria-label="Kuas">
-          <span aria-hidden="true">🖍️</span>
-        </button>
-        <button type="button" id="toolEraser" class="tool" title="Penghapus" aria-label="Penghapus">
-          <span aria-hidden="true">🧽</span>
-        </button>
         <span class="divider" aria-hidden="true"></span>
-        <button type="button" class="size" data-size="8" title="Kuas kecil" aria-label="Kuas kecil">
-          <i style="width:8px;height:8px"></i>
-        </button>
-        <button type="button" class="size active" data-size="16" title="Kuas sedang" aria-label="Kuas sedang">
-          <i style="width:16px;height:16px"></i>
-        </button>
-        <button type="button" class="size" data-size="28" title="Kuas besar" aria-label="Kuas besar">
-          <i style="width:28px;height:28px"></i>
-        </button>
-      </div>
-    </footer>
+
+        <div class="rail-group">
+          <span class="rail-label">Ukuran</span>
+          <button type="button" class="size" data-size="8" title="Kuas kecil" aria-label="Kuas kecil">
+            <i style="width:8px;height:8px"></i>
+          </button>
+          <button type="button" class="size active" data-size="16" title="Kuas sedang" aria-label="Kuas sedang">
+            <i style="width:16px;height:16px"></i>
+          </button>
+          <button type="button" class="size" data-size="28" title="Kuas besar" aria-label="Kuas besar">
+            <i style="width:28px;height:28px"></i>
+          </button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="rail-group">
+          <span class="rail-label">Warna</span>
+          <button type="button" id="btnPicker" class="tool color-tool" title="Buka panel warna" aria-label="Buka panel warna">
+            <span class="color-dot" id="colorChip" aria-hidden="true"></span>
+            <span class="tool-name">Pilih</span>
+          </button>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="board" id="board">
+          <canvas id="canvas" aria-label="Kanvas menggambar"></canvas>
+        </div>
+      </section>
+    </main>
   </div>
 
   <div class="picker-overlay" id="pickerOverlay" hidden>

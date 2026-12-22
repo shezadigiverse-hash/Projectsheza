@@ -3,6 +3,7 @@
 
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
+  const colorChipEl = document.getElementById('colorChip');
   const DEFAULT_COLOR = '#e53935';
 
   const HISTORY_MAX = 15;
@@ -452,6 +453,7 @@
 
   function setColorFromPicker(color) {
     currentColor = color;
+    if (colorChipEl) colorChipEl.style.background = color;
     setTool('brush');
   }
 

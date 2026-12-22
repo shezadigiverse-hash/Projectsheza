@@ -5,7 +5,7 @@ Game menggambar untuk anak PAUD. Aplikasi web statis: HTML, CSS, dan JavaScript 
 ## Fitur
 
 - Kanvas gambar untuk mouse, jari, atau stylus.
-- 12 pilihan warna.
+- Panel warna: Hue, Saturasi, Value, dan campuran dua warna.
 - 3 ukuran kuas.
 - Penghapus.
 - Tombol **Batal** untuk membatalkan langkah terakhir.
