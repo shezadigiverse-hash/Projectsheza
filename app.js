@@ -179,6 +179,8 @@
   let gallery = loadGallery();
   let editingId = null;
   let toastTimer = null;
+  let galleryMode = 'local';
+  let modeChecked = false;
 
   function loadGallery() {
     try {
@@ -194,6 +196,61 @@
     try {
       localStorage.setItem(GALLERY_KEY, JSON.stringify(gallery));
       return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function fetchServerGallery() {
+    try {
+      const res = await fetch('api/gallery', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && Array.isArray(data.items) ? data.items : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function detectMode() {
+    if (modeChecked) return galleryMode;
+    const items = await fetchServerGallery();
+    modeChecked = true;
+    if (items) {
+      galleryMode = 'server';
+      gallery = items;
+      persistGallery();
+    }
+    return galleryMode;
+  }
+
+  async function syncFromServer() {
+    const items = await fetchServerGallery();
+    if (!items) return;
+    galleryMode = 'server';
+    modeChecked = true;
+    gallery = items;
+    persistGallery();
+    renderGallery();
+  }
+
+  async function pushItem(item) {
+    try {
+      const res = await fetch('api/gallery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function deleteServerItem(id) {
+    try {
+      const res = await fetch('api/gallery/' + encodeURIComponent(id), { method: 'DELETE' });
+      return res.ok;
     } catch (_) {
       return false;
     }
@@ -221,27 +278,51 @@
     ctx.restore();
   }
 
-  function saveDrawing() {
-    const dataUrl = canvas.toDataURL('image/png');
-    const existing = editingId ? gallery.find((item) => item.id === editingId) : null;
-    const backup = gallery.map((item) => ({ id: item.id, dataUrl: item.dataUrl, updatedAt: item.updatedAt }));
-
+  function applySavedItem(item, existing) {
     if (existing) {
-      existing.dataUrl = dataUrl;
-      existing.updatedAt = Date.now();
+      existing.dataUrl = item.dataUrl;
+      existing.updatedAt = item.updatedAt;
     } else {
-      const newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      gallery.unshift({ id: newId, dataUrl: dataUrl, updatedAt: Date.now() });
+      gallery.unshift(item);
       if (gallery.length > GALLERY_MAX) gallery.length = GALLERY_MAX;
-      editingId = newId;
+    }
+  }
+
+  async function saveDrawing() {
+    const dataUrl = canvas.toDataURL('image/png');
+    await detectMode();
+    const existing = editingId ? gallery.find((item) => item.id === editingId) : null;
+    const savedItem = {
+      id: existing ? existing.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      dataUrl: dataUrl,
+      updatedAt: Date.now()
+    };
+
+    if (galleryMode === 'server') {
+      const ok = await pushItem(savedItem);
+      if (!ok) {
+        showToast('Gagal menyimpan ke galeri situs. Coba lagi.');
+        return;
+      }
+      applySavedItem(savedItem, existing);
+      persistGallery();
+      editingId = savedItem.id;
+      renderGallery();
+      openGallery();
+      showToast(existing ? 'Perubahan gambar tersimpan!' : 'Gambar tersimpan di galeri!');
+      await syncFromServer();
+      return;
     }
 
+    const backup = gallery.map((item) => ({ id: item.id, dataUrl: item.dataUrl, updatedAt: item.updatedAt }));
+    applySavedItem(savedItem, existing);
     if (!persistGallery()) {
       gallery = backup;
       showToast('Penyimpanan penuh. Hapus gambar lama dulu.');
       return;
     }
-
+    editingId = savedItem.id;
+    renderGallery();
     openGallery();
     showToast(existing ? 'Perubahan gambar tersimpan!' : 'Gambar tersimpan di galeri!');
   }
@@ -327,7 +408,14 @@
     link.remove();
   }
 
-  function deleteItem(id) {
+  async function deleteItem(id) {
+    if (galleryMode === 'server') {
+      const ok = await deleteServerItem(id);
+      if (!ok) {
+        showToast('Gagal menghapus di galeri situs. Coba lagi.');
+        return;
+      }
+    }
     gallery = gallery.filter((entry) => entry.id !== id);
     if (editingId === id) editingId = null;
     persistGallery();
@@ -343,9 +431,10 @@
     showToast('Kanvas baru siap!');
   }
 
-  function openGallery() {
+  async function openGallery() {
     renderGallery();
     galleryOverlay.hidden = false;
+    await syncFromServer();
   }
 
   function closeGallery() {
