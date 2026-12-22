@@ -15,7 +15,9 @@
   let drawing = false;
   let lastPoint = null;
   let dpr = 1;
+  let lastMid = null;
   const history = [];
+  const redoStack = [];
 
   /* ---------- Canvas size ---------- */
 
@@ -93,6 +95,14 @@
     ctx.stroke();
   }
 
+  function drawCurve(from, control, to) {
+    applyBrushStyle();
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.quadraticCurveTo(control.x, control.y, to.x, to.y);
+    ctx.stroke();
+  }
+
   function onPointerDown(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
@@ -104,6 +114,7 @@
     saveHistory();
     drawing = true;
     lastPoint = getPoint(event);
+    lastMid = lastPoint;
     drawDot(lastPoint);
   }
 
@@ -112,14 +123,20 @@
     event.preventDefault();
 
     const point = getPoint(event);
-    drawLine(lastPoint, point);
+    const mid = { x: (lastPoint.x + point.x) / 2, y: (lastPoint.y + point.y) / 2 };
+    drawCurve(lastMid, lastPoint, mid);
+    lastMid = mid;
     lastPoint = point;
   }
 
   function onPointerUp(event) {
     if (!drawing) return;
+    if (lastPoint && lastMid && (lastPoint.x !== lastMid.x || lastPoint.y !== lastMid.y)) {
+      drawLine(lastMid, lastPoint);
+    }
     drawing = false;
     lastPoint = null;
+    lastMid = null;
     if (canvas.hasPointerCapture && canvas.hasPointerCapture(event.pointerId)) {
       canvas.releasePointerCapture(event.pointerId);
     }
@@ -136,11 +153,10 @@
   function saveHistory() {
     history.push(canvas.toDataURL('image/png'));
     if (history.length > HISTORY_MAX) history.shift();
+    redoStack.length = 0;
   }
 
-  function undo() {
-    if (history.length === 0) return;
-    const dataUrl = history.pop();
+  function restoreSnapshot(dataUrl) {
     const image = new Image();
     image.onload = () => {
       const rect = canvas.getBoundingClientRect();
@@ -152,6 +168,20 @@
       ctx.restore();
     };
     image.src = dataUrl;
+  }
+
+  function undo() {
+    if (history.length === 0) return;
+    redoStack.push(canvas.toDataURL('image/png'));
+    if (redoStack.length > HISTORY_MAX) redoStack.shift();
+    restoreSnapshot(history.pop());
+  }
+
+  function redo() {
+    if (redoStack.length === 0) return;
+    history.push(canvas.toDataURL('image/png'));
+    if (history.length > HISTORY_MAX) history.shift();
+    restoreSnapshot(redoStack.pop());
   }
 
   function clearCanvas() {
@@ -393,6 +423,7 @@
       ctx.drawImage(image, 0, 0, rect.width, rect.height);
       ctx.restore();
       history.length = 0;
+      redoStack.length = 0;
       editingId = item.id;
       closeGallery();
       showToast('Gambar dibuka. Ubah lalu tekan Simpan.');
@@ -427,6 +458,7 @@
   function startNewCanvas() {
     editingId = null;
     history.length = 0;
+    redoStack.length = 0;
     fillBlank();
     setTool('brush');
     showToast('Kanvas baru siap!');
@@ -447,6 +479,234 @@
   btnGalleryClose.addEventListener('click', closeGallery);
   galleryOverlay.addEventListener('click', (event) => {
     if (event.target === galleryOverlay) closeGallery();
+  });
+
+  /* ---------- Tantangan (game mode) ---------- */
+
+  const STARS_KEY = 'ayoMenggambar.stars.v1';
+  const CHALLENGES = [
+    { emoji: '🐱', title: 'Gambar Kucing', hint: 'Buat kucing lucu dengan telinga dan kumis.', time: 120 },
+    { emoji: '🏠', title: 'Gambar Rumah', hint: 'Rumah dengan atap, pintu, dan jendela.', time: 120 },
+    { emoji: '🌈', title: 'Gambar Pelangi', hint: 'Busur pelangi dengan banyak warna.', time: 120 },
+    { emoji: '🐟', title: 'Gambar Ikan', hint: 'Ikan berenang di air.', time: 120 },
+    { emoji: '🌸', title: 'Gambar Bunga', hint: 'Bunga dengan kelopak dan daun.', time: 120 },
+    { emoji: '☀️', title: 'Gambar Matahari', hint: 'Matahari tersenyum di langit.', time: 120 },
+    { emoji: '🐘', title: 'Gambar Gajah', hint: 'Gajah besar dengan belalai panjang.', time: 120 },
+    { emoji: '🚗', title: 'Gambar Mobil', hint: 'Mobil dengan roda dan jendela.', time: 120 },
+    { emoji: '🦋', title: 'Gambar Kupu-kupu', hint: 'Kupu-kupu dengan sayap berwarna.', time: 120 },
+    { emoji: '🍎', title: 'Gambar Apel', hint: 'Apel merah dengan daun di atasnya.', time: 120 },
+    { emoji: '🐦', title: 'Gambar Burung', hint: 'Burung terbang di langit biru.', time: 120 },
+    { emoji: '🎂', title: 'Gambar Kue', hint: 'Kue ulang tahun dengan lilin.', time: 120 }
+  ];
+
+  const btnChallenge = document.getElementById('btnChallenge');
+  const starCountEl = document.getElementById('starCount');
+  const challengeOverlay = document.getElementById('challengeOverlay');
+  const challengeGrid = document.getElementById('challengeGrid');
+  const challengeBar = document.getElementById('challengeBar');
+  const challengeEmojiEl = document.getElementById('challengeEmoji');
+  const challengeTitleEl = document.getElementById('challengeTitle');
+  const challengeHintEl = document.getElementById('challengeHint');
+  const challengeTimerEl = document.getElementById('challengeTimer');
+  const btnChallengeClose = document.getElementById('btnChallengeClose');
+  const btnChallengeDone = document.getElementById('btnChallengeDone');
+  const btnChallengeQuit = document.getElementById('btnChallengeQuit');
+  const rewardOverlay = document.getElementById('rewardOverlay');
+  const rewardStarsEl = document.getElementById('rewardStars');
+  const rewardTitleEl = document.getElementById('rewardTitle');
+  const rewardTextEl = document.getElementById('rewardText');
+  const btnRewardSave = document.getElementById('btnRewardSave');
+  const btnRewardAgain = document.getElementById('btnRewardAgain');
+  const btnRewardClose = document.getElementById('btnRewardClose');
+
+  let activeChallenge = null;
+  let challengeDeadline = 0;
+  let challengeTimerId = null;
+  let stars = loadStars();
+
+  function loadStars() {
+    try {
+      const value = Number(localStorage.getItem(STARS_KEY));
+      return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function saveStars() {
+    try { localStorage.setItem(STARS_KEY, String(stars)); } catch (_) { /* ignore */ }
+  }
+
+  function renderStars() {
+    starCountEl.textContent = String(stars);
+  }
+
+  function formatClock(totalSeconds) {
+    const safe = Math.max(0, Math.floor(totalSeconds));
+    const minutes = Math.floor(safe / 60);
+    const seconds = safe % 60;
+    return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+  }
+
+  function renderChallengeGrid() {
+    challengeGrid.innerHTML = '';
+    CHALLENGES.forEach((challenge, index) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'challenge-card';
+      card.dataset.index = String(index);
+
+      const emoji = document.createElement('span');
+      emoji.className = 'challenge-card-emoji';
+      emoji.setAttribute('aria-hidden', 'true');
+      emoji.textContent = challenge.emoji;
+
+      const title = document.createElement('strong');
+      title.textContent = challenge.title;
+
+      const hint = document.createElement('span');
+      hint.className = 'challenge-card-hint';
+      hint.textContent = challenge.hint;
+
+      const time = document.createElement('span');
+      time.className = 'challenge-card-time';
+      time.textContent = '⏱️ ' + Math.round(challenge.time / 60) + ' menit';
+
+      card.append(emoji, title, hint, time);
+      card.addEventListener('click', () => startChallenge(index));
+      challengeGrid.appendChild(card);
+    });
+  }
+
+  function openChallenges() {
+    if (activeChallenge) {
+      showToast('Selesaikan atau keluar dari tantangan dulu.');
+      return;
+    }
+    renderChallengeGrid();
+    challengeOverlay.hidden = false;
+  }
+
+  function closeChallenges() {
+    challengeOverlay.hidden = true;
+  }
+
+  function startChallenge(index) {
+    const challenge = CHALLENGES[index];
+    if (!challenge) return;
+    closeChallenges();
+    editingId = null;
+    history.length = 0;
+    redoStack.length = 0;
+    fillBlank();
+    setTool('brush');
+
+    activeChallenge = challenge;
+    challengeEmojiEl.textContent = challenge.emoji;
+    challengeTitleEl.textContent = challenge.title;
+    challengeHintEl.textContent = challenge.hint;
+    challengeBar.hidden = false;
+    challengeDeadline = Date.now() + challenge.time * 1000;
+    updateChallengeTimer();
+    clearInterval(challengeTimerId);
+    challengeTimerId = setInterval(updateChallengeTimer, 250);
+  }
+
+  function updateChallengeTimer() {
+    if (!activeChallenge) return;
+    const remaining = Math.max(0, Math.ceil((challengeDeadline - Date.now()) / 1000));
+    challengeTimerEl.textContent = formatClock(remaining);
+    challengeTimerEl.classList.toggle('low', remaining <= 20);
+    if (remaining <= 0) finishChallenge(true);
+  }
+
+  function stopChallenge() {
+    clearInterval(challengeTimerId);
+    challengeTimerId = null;
+    activeChallenge = null;
+    challengeBar.hidden = true;
+    challengeTimerEl.classList.remove('low');
+  }
+
+  function isCanvasBlank() {
+    const width = canvas.width;
+    const height = canvas.height;
+    if (width === 0 || height === 0) return true;
+    const data = ctx.getImageData(0, 0, width, height).data;
+    let colored = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) {
+        colored += 1;
+        if (colored > 200) return false;
+      }
+    }
+    return true;
+  }
+
+  function finishChallenge(timedOut) {
+    if (!activeChallenge) return;
+    const challenge = activeChallenge;
+
+    if (isCanvasBlank()) {
+      if (timedOut) {
+        stopChallenge();
+        showToast('Waktu habis! Gambar belum dibuat.');
+      } else {
+        showToast('Gambar dulu, lalu tekan Selesai.');
+      }
+      return;
+    }
+
+    let earned = 1;
+    if (!timedOut) {
+      const remaining = Math.max(0, (challengeDeadline - Date.now()) / 1000);
+      const ratio = remaining / challenge.time;
+      earned = ratio >= 0.6 ? 3 : ratio >= 0.3 ? 2 : 1;
+    }
+
+    stopChallenge();
+    stars += earned;
+    saveStars();
+    renderStars();
+    showReward(earned, challenge);
+  }
+
+  function showReward(earned, challenge) {
+    rewardStarsEl.textContent = '⭐'.repeat(earned) + '☆'.repeat(3 - earned);
+    rewardTitleEl.textContent = earned === 3 ? 'Luar Biasa!' : earned === 2 ? 'Hebat!' : 'Bagus!';
+    rewardTextEl.textContent = 'Kamu menyelesaikan tantangan ' + challenge.emoji + ' ' + challenge.title +
+      ' dan dapat ' + earned + ' bintang.';
+    rewardOverlay.hidden = false;
+  }
+
+  function closeReward() {
+    rewardOverlay.hidden = true;
+  }
+
+  btnChallenge.addEventListener('click', openChallenges);
+  btnChallengeClose.addEventListener('click', closeChallenges);
+  challengeOverlay.addEventListener('click', (event) => {
+    if (event.target === challengeOverlay) closeChallenges();
+  });
+  btnChallengeDone.addEventListener('click', () => finishChallenge(false));
+  btnChallengeQuit.addEventListener('click', () => {
+    stopChallenge();
+    showToast('Keluar dari tantangan.');
+  });
+  btnRewardSave.addEventListener('click', () => {
+    closeReward();
+    saveDrawing();
+  });
+  btnRewardAgain.addEventListener('click', () => {
+    closeReward();
+    openChallenges();
+  });
+  btnRewardClose.addEventListener('click', () => {
+    closeReward();
+    showToast('Bintangmu sudah tersimpan!');
+  });
+  rewardOverlay.addEventListener('click', (event) => {
+    if (event.target === rewardOverlay) closeReward();
   });
 
   /* ---------- Toolbar UI ---------- */
@@ -477,8 +737,21 @@
   });
 
   document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
   document.getElementById('btnClear').addEventListener('click', clearCanvas);
   document.getElementById('btnSave').addEventListener('click', saveDrawing);
+
+  document.addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      undo();
+    } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
+      event.preventDefault();
+      redo();
+    }
+  });
 
   /* ---------- Color picker panel ---------- */
 
@@ -683,7 +956,11 @@
     if (event.key !== 'Escape') return;
     if (!overlay.hidden) closePicker();
     if (!galleryOverlay.hidden) closeGallery();
+    if (!challengeOverlay.hidden) closeChallenges();
+    if (!rewardOverlay.hidden) closeReward();
   });
 
   updatePickerUI();
+  renderChallengeGrid();
+  renderStars();
 })();
