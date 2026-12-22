@@ -17,13 +17,19 @@
         <button type="button" id="btnPicker" class="btn btn-ghost" title="Buka panel warna">
           <span aria-hidden="true">🎨</span><span>Warna</span>
         </button>
+        <button type="button" id="btnGallery" class="btn btn-ghost" title="Buka galeri gambar">
+          <span aria-hidden="true">🖼️</span><span>Galeri</span>
+        </button>
         <button type="button" id="btnUndo" class="btn btn-ghost" title="Batalkan langkah terakhir">
           <span aria-hidden="true">↩️</span><span>Batal</span>
         </button>
         <button type="button" id="btnClear" class="btn btn-ghost" title="Hapus semua gambar">
           <span aria-hidden="true">🧽</span><span>Hapus</span>
         </button>
-        <button type="button" id="btnSave" class="btn btn-primary" title="Simpan gambar ke perangkat">
+        <button type="button" id="btnNew" class="btn btn-ghost" title="Mulai kanvas baru">
+          <span aria-hidden="true">➕</span><span>Baru</span>
+        </button>
+        <button type="button" id="btnSave" class="btn btn-primary" title="Simpan gambar ke galeri">
           <span aria-hidden="true">💾</span><span>Simpan</span>
         </button>
       </div>
@@ -118,6 +124,19 @@
       </div>
     </section>
   </div>
+
+  <div class="picker-overlay gallery-overlay" id="galleryOverlay" hidden>
+    <section class="picker gallery" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+      <header class="picker-head">
+        <h2 id="galleryTitle">🖼️ Galeri Gambar</h2>
+        <button type="button" id="btnGalleryClose" class="picker-close" aria-label="Tutup galeri">✕</button>
+      </header>
+      <p class="gallery-empty" id="galleryEmpty">Belum ada gambar. Gambar dulu, lalu tekan Simpan.</p>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="app.js"></script>
 </body>

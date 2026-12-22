@@ -10,7 +10,9 @@ Game menggambar untuk anak PAUD. Aplikasi web statis: HTML, CSS, dan JavaScript 
 - Penghapus.
 - Tombol **Batal** untuk membatalkan langkah terakhir.
 - Tombol **Hapus** untuk membersihkan kanvas.
-- Tombol **Simpan** untuk mengunduh gambar sebagai PNG.
+- Tombol **Simpan** untuk menyimpan gambar ke galeri (tersimpan di browser).
+- Tombol **Galeri** untuk melihat gambar tersimpan, membukanya lagi untuk diubah (**Ubah**), mengunduhnya sebagai PNG (**Unduh**), atau menghapusnya (**🗑️**).
+- Tombol **Baru** untuk mulai kanvas kosong.
 - Tombol **Warna** untuk membuka panel warna (Hue, Saturasi, Value, dan proporsi warna campuran).
 
 ## Jalankan di komputer
