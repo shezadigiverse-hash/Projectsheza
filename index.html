@@ -24,8 +24,15 @@
         <button type="button" id="btnGallery" class="btn btn-ghost" title="Buka galeri gambar">
           <span aria-hidden="true">🖼️</span><span>Galeri</span>
         </button>
+        <button type="button" id="btnChallenge" class="btn btn-ghost" title="Main tantangan menggambar">
+          <span aria-hidden="true">⭐</span><span>Tantangan</span>
+          <span class="star-badge" id="starCount" title="Bintang terkumpul">0</span>
+        </button>
         <button type="button" id="btnUndo" class="btn btn-ghost" title="Batalkan langkah terakhir">
           <span aria-hidden="true">↩️</span><span>Batal</span>
+        </button>
+        <button type="button" id="btnRedo" class="btn btn-ghost" title="Ulangi langkah yang dibatalkan">
+          <span aria-hidden="true">↪️</span><span>Ulangi</span>
         </button>
         <button type="button" id="btnClear" class="btn btn-ghost" title="Hapus semua gambar">
           <span aria-hidden="true">🧽</span><span>Hapus</span>
@@ -80,6 +87,24 @@
       </aside>
 
       <section class="stage">
+        <div class="challenge-bar" id="challengeBar" hidden>
+          <div class="challenge-info">
+            <span class="challenge-emoji" id="challengeEmoji" aria-hidden="true">🐱</span>
+            <div>
+              <strong id="challengeTitle">Gambar Kucing</strong>
+              <span class="challenge-hint" id="challengeHint">Buat kucing lucu.</span>
+            </div>
+          </div>
+          <div class="challenge-timer" id="challengeTimer" role="timer" aria-label="Sisa waktu">02:00</div>
+          <div class="challenge-actions">
+            <button type="button" id="btnChallengeDone" class="btn btn-primary" title="Selesaikan tantangan">
+              <span aria-hidden="true">✅</span><span>Selesai</span>
+            </button>
+            <button type="button" id="btnChallengeQuit" class="btn btn-ghost" title="Keluar dari tantangan">
+              <span aria-hidden="true">✕</span><span>Keluar</span>
+            </button>
+          </div>
+        </div>
         <div class="board" id="board">
           <canvas id="canvas" aria-label="Kanvas menggambar"></canvas>
         </div>
@@ -159,6 +184,30 @@
       </header>
       <p class="gallery-empty" id="galleryEmpty">Belum ada gambar. Gambar dulu, lalu tekan Simpan.</p>
       <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+  </div>
+
+  <div class="picker-overlay" id="challengeOverlay" hidden>
+    <section class="picker challenge-panel" role="dialog" aria-modal="true" aria-labelledby="challengePanelTitle">
+      <header class="picker-head">
+        <h2 id="challengePanelTitle">⭐ Tantangan Menggambar</h2>
+        <button type="button" id="btnChallengeClose" class="picker-close" aria-label="Tutup tantangan">✕</button>
+      </header>
+      <p class="challenge-intro">Pilih tantangan. Gambar di kanvas sebelum waktu habis. Makin cepat selesai, makin banyak bintang!</p>
+      <div class="challenge-grid" id="challengeGrid"></div>
+    </section>
+  </div>
+
+  <div class="picker-overlay" id="rewardOverlay" hidden>
+    <section class="picker reward-panel" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
+      <div class="reward-stars" id="rewardStars" aria-hidden="true">⭐⭐⭐</div>
+      <h2 id="rewardTitle">Hebat!</h2>
+      <p class="reward-text" id="rewardText">Kamu dapat 3 bintang.</p>
+      <div class="reward-actions">
+        <button type="button" id="btnRewardSave" class="btn btn-primary">💾 Simpan ke Galeri</button>
+        <button type="button" id="btnRewardAgain" class="btn btn-ghost">🎯 Tantangan Lain</button>
+        <button type="button" id="btnRewardClose" class="btn btn-ghost">🖌️ Lanjut Menggambar</button>
+      </div>
     </section>
   </div>
 
