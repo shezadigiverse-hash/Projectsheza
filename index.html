@@ -71,15 +71,22 @@
         </div>
       </aside>
 
-      <section class="stage">
-        <div class="brush-bar" id="brushBar" role="toolbar" aria-label="Kuas dan ukuran">
-          <div class="brush-list" id="brushList"></div>
-          <div class="size-control">
+      <aside class="brush-panel" id="brushPanel" role="toolbar" aria-label="Jenis kuas dan ukuran">
+        <div class="brush-panel-head">
+          <span class="brush-panel-title">Kuas</span>
+          <span class="brush-panel-sub">12 jenis</span>
+        </div>
+        <div class="brush-list" id="brushList"></div>
+        <div class="size-control">
+          <div class="size-head">
             <label class="size-label" for="sizeRange">Ukuran</label>
-            <input type="range" id="sizeRange" class="slider size-slider" min="1" max="120" step="1" value="16" aria-label="Ukuran kuas">
             <output class="size-value" id="sizeValue" for="sizeRange">16</output>
           </div>
+          <input type="range" id="sizeRange" class="slider size-slider" min="1" max="120" step="1" value="16" aria-label="Ukuran kuas">
         </div>
+      </aside>
+
+      <section class="stage">
         <div class="challenge-bar" id="challengeBar" hidden>
           <div class="challenge-info">
             <span class="challenge-emoji" id="challengeEmoji" aria-hidden="true">🐱</span>
