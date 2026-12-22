@@ -163,14 +163,201 @@
     ctx.restore();
   }
 
-  function saveImage() {
+  /* ---------- Gallery ---------- */
+
+  const GALLERY_KEY = 'ayoMenggambar.gallery.v1';
+  const GALLERY_MAX = 20;
+
+  const galleryOverlay = document.getElementById('galleryOverlay');
+  const galleryGrid = document.getElementById('galleryGrid');
+  const galleryEmpty = document.getElementById('galleryEmpty');
+  const btnGallery = document.getElementById('btnGallery');
+  const btnGalleryClose = document.getElementById('btnGalleryClose');
+  const btnNew = document.getElementById('btnNew');
+  const toastEl = document.getElementById('toast');
+
+  let gallery = loadGallery();
+  let editingId = null;
+  let toastTimer = null;
+
+  function loadGallery() {
+    try {
+      const raw = localStorage.getItem(GALLERY_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function persistGallery() {
+    try {
+      localStorage.setItem(GALLERY_KEY, JSON.stringify(gallery));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+  }
+
+  function formatTime(ts) {
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function fillBlank() {
+    const rect = canvas.getBoundingClientRect();
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = PAPER_COLOR;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.restore();
+  }
+
+  function saveDrawing() {
+    const dataUrl = canvas.toDataURL('image/png');
+    const existing = editingId ? gallery.find((item) => item.id === editingId) : null;
+    const backup = gallery.map((item) => ({ id: item.id, dataUrl: item.dataUrl, updatedAt: item.updatedAt }));
+
+    if (existing) {
+      existing.dataUrl = dataUrl;
+      existing.updatedAt = Date.now();
+    } else {
+      const newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      gallery.unshift({ id: newId, dataUrl: dataUrl, updatedAt: Date.now() });
+      if (gallery.length > GALLERY_MAX) gallery.length = GALLERY_MAX;
+      editingId = newId;
+    }
+
+    if (!persistGallery()) {
+      gallery = backup;
+      showToast('Penyimpanan penuh. Hapus gambar lama dulu.');
+      return;
+    }
+
+    renderGallery();
+    showToast(existing ? 'Perubahan gambar tersimpan!' : 'Gambar tersimpan di galeri!');
+  }
+
+  function renderGallery() {
+    galleryGrid.innerHTML = '';
+    galleryEmpty.hidden = gallery.length > 0;
+
+    gallery.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'gallery-card';
+
+      const img = document.createElement('img');
+      img.src = item.dataUrl;
+      img.alt = 'Gambar tersimpan';
+      card.appendChild(img);
+
+      const meta = document.createElement('div');
+      meta.className = 'gallery-meta';
+      meta.textContent = formatTime(item.updatedAt);
+      card.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'gallery-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-ghost gallery-btn';
+      editBtn.title = 'Buka gambar ini untuk diubah';
+      editBtn.innerHTML = '<span aria-hidden="true">✏️</span><span>Ubah</span>';
+      editBtn.addEventListener('click', () => editItem(item.id));
+      actions.appendChild(editBtn);
+
+      const downloadBtn = document.createElement('button');
+      downloadBtn.type = 'button';
+      downloadBtn.className = 'btn btn-ghost gallery-btn';
+      downloadBtn.title = 'Unduh gambar ke perangkat';
+      downloadBtn.innerHTML = '<span aria-hidden="true">⬇️</span><span>Unduh</span>';
+      downloadBtn.addEventListener('click', () => downloadItem(item));
+      actions.appendChild(downloadBtn);
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'btn btn-ghost gallery-btn gallery-delete';
+      deleteBtn.title = 'Hapus dari galeri';
+      deleteBtn.setAttribute('aria-label', 'Hapus gambar dari galeri');
+      deleteBtn.textContent = '🗑️';
+      deleteBtn.addEventListener('click', () => deleteItem(item.id));
+      actions.appendChild(deleteBtn);
+
+      card.appendChild(actions);
+      galleryGrid.appendChild(card);
+    });
+  }
+
+  function editItem(id) {
+    const item = gallery.find((entry) => entry.id === id);
+    if (!item) return;
+
+    const image = new Image();
+    image.onload = () => {
+      const rect = canvas.getBoundingClientRect();
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = PAPER_COLOR;
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      ctx.drawImage(image, 0, 0, rect.width, rect.height);
+      ctx.restore();
+      history.length = 0;
+      editingId = item.id;
+      closeGallery();
+      showToast('Gambar dibuka. Ubah lalu tekan Simpan.');
+    };
+    image.src = item.dataUrl;
+  }
+
+  function downloadItem(item) {
     const link = document.createElement('a');
-    link.download = 'gambar-aku-' + Date.now() + '.png';
-    link.href = canvas.toDataURL('image/png');
+    link.download = 'gambar-aku-' + item.id + '.png';
+    link.href = item.dataUrl;
     document.body.appendChild(link);
     link.click();
     link.remove();
   }
+
+  function deleteItem(id) {
+    gallery = gallery.filter((entry) => entry.id !== id);
+    if (editingId === id) editingId = null;
+    persistGallery();
+    renderGallery();
+    showToast('Gambar dihapus dari galeri.');
+  }
+
+  function startNewCanvas() {
+    editingId = null;
+    history.length = 0;
+    fillBlank();
+    setTool('brush');
+    showToast('Kanvas baru siap!');
+  }
+
+  function openGallery() {
+    renderGallery();
+    galleryOverlay.hidden = false;
+  }
+
+  function closeGallery() {
+    galleryOverlay.hidden = true;
+  }
+
+  btnNew.addEventListener('click', startNewCanvas);
+  btnGallery.addEventListener('click', openGallery);
+  btnGalleryClose.addEventListener('click', closeGallery);
+  galleryOverlay.addEventListener('click', (event) => {
+    if (event.target === galleryOverlay) closeGallery();
+  });
 
   /* ---------- Toolbar UI ---------- */
 
@@ -200,7 +387,7 @@
 
   document.getElementById('btnUndo').addEventListener('click', undo);
   document.getElementById('btnClear').addEventListener('click', clearCanvas);
-  document.getElementById('btnSave').addEventListener('click', saveImage);
+  document.getElementById('btnSave').addEventListener('click', saveDrawing);
 
   /* ---------- Color picker panel ---------- */
 
@@ -402,7 +589,9 @@
     if (event.target === overlay) closePicker();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !overlay.hidden) closePicker();
+    if (event.key !== 'Escape') return;
+    if (!overlay.hidden) closePicker();
+    if (!galleryOverlay.hidden) closeGallery();
   });
 
   updatePickerUI();
