@@ -29,7 +29,11 @@
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(1, Math.round(rect.width));
     const height = Math.max(1, Math.round(rect.height));
-    const ratio = window.devicePixelRatio || 1;
+    // Cap the pixel ratio so phones with very dense screens stay fast.
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const targetWidth = Math.round(width * ratio);
+    const targetHeight = Math.round(height * ratio);
+    if (canvas.width === targetWidth && canvas.height === targetHeight) return;
 
     // Keep the current picture when the window changes size.
     const prev = document.createElement('canvas');
@@ -54,12 +58,19 @@
     }
   }
 
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(() => {
+  let resizeFrame = 0;
+  function scheduleCanvasSize() {
+    if (drawing || resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
       if (!drawing) setupCanvasSize();
-    }).observe(canvas);
+    });
+  }
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(scheduleCanvasSize).observe(canvas);
   } else {
-    window.addEventListener('resize', setupCanvasSize);
+    window.addEventListener('resize', scheduleCanvasSize);
   }
 
   /* ---------- Brushes & drawing ---------- */
@@ -486,8 +497,13 @@
 
   /* ---------- History ---------- */
 
+  // JPEG snapshots use much less memory than PNG for the undo history.
+  function snapshot() {
+    return canvas.toDataURL('image/jpeg', 0.9);
+  }
+
   function saveHistory() {
-    history.push(canvas.toDataURL('image/png'));
+    history.push(snapshot());
     if (history.length > HISTORY_MAX) history.shift();
     redoStack.length = 0;
   }
@@ -508,14 +524,14 @@
 
   function undo() {
     if (history.length === 0) return;
-    redoStack.push(canvas.toDataURL('image/png'));
+    redoStack.push(snapshot());
     if (redoStack.length > HISTORY_MAX) redoStack.shift();
     restoreSnapshot(history.pop());
   }
 
   function redo() {
     if (redoStack.length === 0) return;
-    history.push(canvas.toDataURL('image/png'));
+    history.push(snapshot());
     if (history.length > HISTORY_MAX) history.shift();
     restoreSnapshot(redoStack.pop());
   }
