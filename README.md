@@ -1,0 +1,29 @@
+# Proyek Sheza — Ayo Menggambar!
+
+Game menggambar untuk anak PAUD. Aplikasi web statis: HTML, CSS, dan JavaScript murni, tanpa build.
+
+## Fitur
+
+- Kanvas gambar untuk mouse, jari, atau stylus.
+- 12 pilihan warna.
+- 3 ukuran kuas.
+- Penghapus.
+- Tombol **Batal** untuk membatalkan langkah terakhir.
+- Tombol **Hapus** untuk membersihkan kanvas.
+- Tombol **Simpan** untuk mengunduh gambar sebagai PNG.
+- Tombol **Warna** untuk membuka panel warna (Hue, Saturasi, Value, dan proporsi warna campuran).
+
+## Jalankan di komputer
+
+```bash
+python3 -m http.server 3000
+```
+
+Lalu buka `http://localhost:3000`.
+
+## Publikasi dengan GitHub Pages
+
+1. Unggah isi folder ini ke branch `main` di repo GitHub.
+2. Buka **Settings → Pages**.
+3. Pilih **Deploy from a branch**, branch `main`, folder `/ (root)`.
+4. Simpan. Situs muncul di `https://shezadigiverse-hash.github.io/Projectsheza/`.
