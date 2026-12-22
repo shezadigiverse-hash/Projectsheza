@@ -63,21 +63,6 @@
         <span class="divider" aria-hidden="true"></span>
 
         <div class="rail-group">
-          <span class="rail-label">Ukuran</span>
-          <button type="button" class="size" data-size="8" title="Kuas kecil" aria-label="Kuas kecil">
-            <i style="width:8px;height:8px"></i>
-          </button>
-          <button type="button" class="size active" data-size="16" title="Kuas sedang" aria-label="Kuas sedang">
-            <i style="width:16px;height:16px"></i>
-          </button>
-          <button type="button" class="size" data-size="28" title="Kuas besar" aria-label="Kuas besar">
-            <i style="width:28px;height:28px"></i>
-          </button>
-        </div>
-
-        <span class="divider" aria-hidden="true"></span>
-
-        <div class="rail-group">
           <span class="rail-label">Warna</span>
           <button type="button" id="btnPicker" class="tool color-tool" title="Buka panel warna" aria-label="Buka panel warna">
             <span class="color-dot" id="colorChip" aria-hidden="true"></span>
@@ -87,6 +72,14 @@
       </aside>
 
       <section class="stage">
+        <div class="brush-bar" id="brushBar" role="toolbar" aria-label="Kuas dan ukuran">
+          <div class="brush-list" id="brushList"></div>
+          <div class="size-control">
+            <label class="size-label" for="sizeRange">Ukuran</label>
+            <input type="range" id="sizeRange" class="slider size-slider" min="1" max="120" step="1" value="16" aria-label="Ukuran kuas">
+            <output class="size-value" id="sizeValue" for="sizeRange">16</output>
+          </div>
+        </div>
         <div class="challenge-bar" id="challengeBar" hidden>
           <div class="challenge-info">
             <span class="challenge-emoji" id="challengeEmoji" aria-hidden="true">🐱</span>
