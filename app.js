@@ -242,7 +242,7 @@
       return;
     }
 
-    renderGallery();
+    openGallery();
     showToast(existing ? 'Perubahan gambar tersimpan!' : 'Gambar tersimpan di galeri!');
   }
 
