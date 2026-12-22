@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Ayo Menggambar! — Game PAUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>🎨 Ayo Menggambar!</h1>
+      <div class="top-actions">
+        <button type="button" id="btnPicker" class="btn btn-ghost" title="Buka panel warna">
+          <span aria-hidden="true">🎨</span><span>Warna</span>
+        </button>
+        <button type="button" id="btnUndo" class="btn btn-ghost" title="Batalkan langkah terakhir">
+          <span aria-hidden="true">↩️</span><span>Batal</span>
+        </button>
+        <button type="button" id="btnClear" class="btn btn-ghost" title="Hapus semua gambar">
+          <span aria-hidden="true">🧽</span><span>Hapus</span>
+        </button>
+        <button type="button" id="btnSave" class="btn btn-primary" title="Simpan gambar ke perangkat">
+          <span aria-hidden="true">💾</span><span>Simpan</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="board" id="board">
+      <canvas id="canvas" aria-label="Kanvas menggambar"></canvas>
+    </main>
+
+    <footer class="toolbar">
+      <div class="group palette" id="palette" role="group" aria-label="Pilih warna"></div>
+
+      <div class="group tools" role="group" aria-label="Alat menggambar">
+        <button type="button" id="toolBrush" class="tool active" title="Kuas" aria-label="Kuas">
+          <span aria-hidden="true">🖍️</span>
+        </button>
+        <button type="button" id="toolEraser" class="tool" title="Penghapus" aria-label="Penghapus">
+          <span aria-hidden="true">🧽</span>
+        </button>
+        <span class="divider" aria-hidden="true"></span>
+        <button type="button" class="size" data-size="8" title="Kuas kecil" aria-label="Kuas kecil">
+          <i style="width:8px;height:8px"></i>
+        </button>
+        <button type="button" class="size active" data-size="16" title="Kuas sedang" aria-label="Kuas sedang">
+          <i style="width:16px;height:16px"></i>
+        </button>
+        <button type="button" class="size" data-size="28" title="Kuas besar" aria-label="Kuas besar">
+          <i style="width:28px;height:28px"></i>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="picker-overlay" id="pickerOverlay" hidden>
+    <section class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+      <header class="picker-head">
+        <h2 id="pickerTitle">🎨 Panel Warna</h2>
+        <button type="button" id="btnPickerClose" class="picker-close" aria-label="Tutup panel warna">✕</button>
+      </header>
+
+      <div class="picker-body">
+        <div class="preview-row">
+          <span class="preview-swatch" id="pickerPreview"></span>
+          <div>
+            <div class="preview-label">Warna aktif</div>
+            <div class="preview-hex" id="pickerHex">#E53935</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="hue">Warna dasar (Hue) <b id="hueVal">0°</b></label>
+          <input type="range" id="hue" min="0" max="360" step="1" value="0" class="slider slider-hue">
+        </div>
+
+        <div class="field">
+          <label for="sat">Kepekatan (Saturasi) <b id="satVal">100%</b></label>
+          <input type="range" id="sat" min="0" max="100" step="1" value="100" class="slider">
+        </div>
+
+        <div class="field">
+          <label for="val">Kecerahan (Value) <b id="valVal">90%</b></label>
+          <input type="range" id="val" min="0" max="100" step="1" value="90" class="slider">
+        </div>
+
+        <div class="mix">
+          <h3>Proporsi Warna Campuran</h3>
+
+          <div class="mix-row">
+            <div class="mix-col">
+              <span class="mix-label">Warna A</span>
+              <span class="mix-swatch" id="mixA"></span>
+            </div>
+            <span class="mix-sign" aria-hidden="true">+</span>
+            <div class="mix-col">
+              <span class="mix-label">Warna B</span>
+              <span class="mix-swatch" id="mixB"></span>
+            </div>
+            <span class="mix-sign" aria-hidden="true">=</span>
+            <div class="mix-col">
+              <span class="mix-label">Hasil</span>
+              <span class="mix-swatch" id="mixResult"></span>
+            </div>
+          </div>
+
+          <div class="mix-b-options" id="mixBOptions" role="group" aria-label="Pilih warna B"></div>
+
+          <div class="field">
+            <label for="ratio">Proporsi <b id="ratioVal">A 50% : B 50%</b></label>
+            <input type="range" id="ratio" min="0" max="100" step="5" value="50" class="slider">
+          </div>
+
+          <button type="button" id="btnApplyMix" class="btn btn-primary mix-apply">Campur &amp; Pakai</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
