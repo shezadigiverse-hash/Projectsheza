@@ -9,7 +9,11 @@
   const HISTORY_MAX = 15;
   const PAPER_COLOR = '#ffffff';
 
+  const SIZE_MIN = 1;
+  const SIZE_MAX = 120;
+
   let tool = 'brush';
+  let currentBrush = 'round';
   let currentColor = DEFAULT_COLOR;
   let currentSize = 16;
   let drawing = false;
@@ -58,7 +62,24 @@
     window.addEventListener('resize', setupCanvasSize);
   }
 
-  /* ---------- Drawing ---------- */
+  /* ---------- Brushes & drawing ---------- */
+
+  const BRUSHES = [
+    { id: 'round', name: 'Bulat', icon: '🖊️' },
+    { id: 'smooth', name: 'Halus', icon: '🪶' },
+    { id: 'rough', name: 'Kasar', icon: '🪨' },
+    { id: 'crayon', name: 'Krayon', icon: '🖍️' },
+    { id: 'oil', name: 'Minyak', icon: '🎨' },
+    { id: 'water', name: 'Cat Air', icon: '💧' },
+    { id: 'texture', name: 'Tekstur', icon: '🧱' },
+    { id: 'spray', name: 'Semprot', icon: '💨' },
+    { id: 'neon', name: 'Neon', icon: '✨' },
+    { id: 'calli', name: 'Kaligrafi', icon: '✒️' },
+    { id: 'pixel', name: 'Piksel', icon: '🟪' },
+    { id: 'glitter', name: 'Kilau', icon: '🌟' }
+  ];
+
+  const DAB_BRUSHES = new Set(['crayon', 'texture', 'spray', 'glitter', 'calli', 'pixel']);
 
   function getPoint(event) {
     const rect = canvas.getBoundingClientRect();
@@ -68,39 +89,342 @@
     };
   }
 
-  function applyBrushStyle() {
-    if (tool === 'eraser') {
-      ctx.strokeStyle = PAPER_COLOR;
-      ctx.fillStyle = PAPER_COLOR;
-      ctx.lineWidth = currentSize * 2;
+  function resetCtx() {
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0)';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+  }
+
+  function brushWidth() {
+    return tool === 'eraser' ? currentSize * 2 : currentSize;
+  }
+
+  function brushColor() {
+    return tool === 'eraser' ? PAPER_COLOR : currentColor;
+  }
+
+  function curvePoints(from, ctrl, to, step) {
+    const approx = Math.hypot(ctrl.x - from.x, ctrl.y - from.y) + Math.hypot(to.x - ctrl.x, to.y - ctrl.y);
+    const steps = Math.max(1, Math.min(260, Math.ceil(approx / Math.max(0.8, step))));
+    const points = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const u = 1 - t;
+      points.push({
+        x: u * u * from.x + 2 * u * t * ctrl.x + t * t * to.x,
+        y: u * u * from.y + 2 * u * t * ctrl.y + t * t * to.y
+      });
+    }
+    return points;
+  }
+
+  function strokeQuad(from, ctrl, to, width, color, alpha) {
+    if (alpha !== undefined) ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(0.5, width);
+    ctx.beginPath();
+    if (from.x === to.x && from.y === to.y) {
+      ctx.arc(from.x, from.y, Math.max(0.5, width / 2), 0, Math.PI * 2);
+      ctx.fill();
     } else {
-      ctx.strokeStyle = currentColor;
-      ctx.fillStyle = currentColor;
-      ctx.lineWidth = currentSize;
+      ctx.moveTo(from.x, from.y);
+      ctx.quadraticCurveTo(ctrl.x, ctrl.y, to.x, to.y);
+      ctx.stroke();
     }
   }
 
-  function drawDot(point) {
-    applyBrushStyle();
+  function shadeColor(hex, amount) {
+    const rgb = hexToRgb(hex);
+    const target = amount < 0 ? 0 : 255;
+    const t = Math.abs(amount);
+    return rgbToHex({
+      r: rgb.r + (target - rgb.r) * t,
+      g: rgb.g + (target - rgb.g) * t,
+      b: rgb.b + (target - rgb.b) * t
+    });
+  }
+
+  function roundBrush(from, ctrl, to, width, color) {
+    resetCtx();
+    strokeQuad(from, ctrl, to, width, color);
+    resetCtx();
+  }
+
+  function smoothBrush(from, ctrl, to, width, color) {
+    resetCtx();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = Math.max(2, width * 0.45);
+    strokeQuad(from, ctrl, to, width * 0.9, color, 0.95);
+    resetCtx();
+    strokeQuad(from, ctrl, to, width * 0.55, color, 0.9);
+    resetCtx();
+  }
+
+  function roughBrush(from, ctrl, to, width, color) {
+    resetCtx();
+    const points = curvePoints(from, ctrl, to, Math.max(1.5, width * 0.2));
+    const strands = Math.max(3, Math.min(9, Math.round(width / 3)));
+    const spread = width * 0.55;
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    for (let s = 0; s < strands; s += 1) {
+      const drift = (s - (strands - 1) / 2) * (width / strands) * 0.8;
+      ctx.globalAlpha = 0.3 + Math.random() * 0.5;
+      ctx.lineWidth = Math.max(0.6, (width / strands) * (0.8 + Math.random() * 0.7));
+      ctx.beginPath();
+      points.forEach((point, i) => {
+        const x = point.x + (Math.random() - 0.5) * spread * 0.5 + drift * 0.4;
+        const y = point.y + (Math.random() - 0.5) * spread * 0.5 + drift;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    resetCtx();
+  }
+
+  function oilBrush(from, ctrl, to, width, color) {
+    resetCtx();
+    strokeQuad(from, ctrl, to, width, color, 0.95);
+    const points = curvePoints(from, ctrl, to, Math.max(1.5, width * 0.12));
+    const streaks = 5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let s = 0; s < streaks; s += 1) {
+      const offset = ((s + 0.5) / streaks - 0.5) * width * 0.9;
+      ctx.strokeStyle = shadeColor(color, s % 2 === 0 ? 0.3 : -0.24);
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = Math.max(0.7, (width / streaks) * 1.15);
+      ctx.beginPath();
+      points.forEach((point, i) => {
+        const prev = points[Math.max(0, i - 1)];
+        const next = points[Math.min(points.length - 1, i + 1)];
+        const dx = next.x - prev.x;
+        const dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const x = point.x + (-dy / len) * offset;
+        const y = point.y + (dx / len) * offset;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+    resetCtx();
+  }
+
+  function waterBrush(from, ctrl, to, width, color) {
+    resetCtx();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = Math.max(4, width * 0.6);
+    strokeQuad(from, ctrl, to, width, color, 0.14);
+    ctx.shadowBlur = Math.max(3, width * 0.4);
+    strokeQuad(from, ctrl, to, width * 0.7, color, 0.16);
+    resetCtx();
+  }
+
+  function neonBrush(from, ctrl, to, width, color) {
+    resetCtx();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = Math.max(6, width * 1.2);
+    strokeQuad(from, ctrl, to, Math.max(1, width * 0.65), color, 1);
+    strokeQuad(from, ctrl, to, Math.max(1, width * 0.65), color, 0.85);
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = Math.max(2, width * 0.35);
+    strokeQuad(from, ctrl, to, Math.max(0.8, width * 0.24), '#ffffff', 0.95);
+    resetCtx();
+  }
+
+  function drawSparkle(x, y, radius, rotation, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(point.x, point.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    for (let i = 0; i < 8; i += 1) {
+      const r = i % 2 === 0 ? radius : radius * 0.32;
+      const angle = (Math.PI / 4) * i;
+      const px = Math.cos(angle) * r;
+      const py = Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
+    ctx.restore();
   }
 
-  function drawLine(from, to) {
-    applyBrushStyle();
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
+  function crayonDab(x, y, width, color) {
+    resetCtx();
+    const radius = width / 2;
+    const count = Math.max(10, Math.min(300, Math.round(width * width * 0.22)));
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.sqrt(Math.random()) * radius;
+      ctx.globalAlpha = 0.22 + Math.random() * 0.5;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, Math.max(0.6, width * (0.04 + Math.random() * 0.07)), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    resetCtx();
   }
 
-  function drawCurve(from, control, to) {
-    applyBrushStyle();
+  function textureDab(x, y, width, color) {
+    resetCtx();
+    const radius = width / 2;
+    const count = Math.max(6, Math.min(90, Math.round(width * 0.8)));
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.sqrt(Math.random()) * radius * 0.92;
+      const cx = x + Math.cos(angle) * dist;
+      const cy = y + Math.sin(angle) * dist;
+      const len = Math.max(1.5, width * (0.12 + Math.random() * 0.2));
+      const rot = Math.random() * Math.PI;
+      ctx.globalAlpha = 0.25 + Math.random() * 0.45;
+      ctx.lineWidth = Math.max(1, width * (0.06 + Math.random() * 0.08));
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(rot) * len / 2, cy - Math.sin(rot) * len / 2);
+      ctx.lineTo(cx + Math.cos(rot) * len / 2, cy + Math.sin(rot) * len / 2);
+      ctx.stroke();
+    }
+    resetCtx();
+  }
+
+  function sprayDab(x, y, width, color) {
+    resetCtx();
+    const radius = width / 2;
+    const count = Math.max(12, Math.min(260, Math.round(width * 3.4)));
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = radius * Math.pow(Math.random(), 0.7);
+      ctx.globalAlpha = 0.08 + Math.random() * 0.24;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, Math.max(0.5, width * 0.035 * (0.6 + Math.random())), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    resetCtx();
+  }
+
+  function calliDab(x, y, width, color) {
+    resetCtx();
+    ctx.fillStyle = color;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-Math.PI / 4);
     ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.quadraticCurveTo(control.x, control.y, to.x, to.y);
-    ctx.stroke();
+    ctx.ellipse(0, 0, Math.max(0.6, width / 2), Math.max(0.5, width / 6), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    resetCtx();
+  }
+
+  function pixelDab(x, y, width, color) {
+    resetCtx();
+    const cell = Math.max(2, Math.round(width * 0.5));
+    const blocks = Math.max(1, Math.round(width / cell));
+    const side = cell * blocks;
+    const left = Math.floor((x - side / 2) / cell) * cell;
+    const top = Math.floor((y - side / 2) / cell) * cell;
+    ctx.fillStyle = color;
+    ctx.fillRect(left, top, side, side);
+    resetCtx();
+  }
+
+  function sparkleDab(x, y, width, color) {
+    resetCtx();
+    const radius = width * 0.45;
+    const count = Math.max(3, Math.min(9, Math.round(width / 9) + 3));
+    const palette = [color, color, '#ffffff', '#ffe082', '#fff59d'];
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.sqrt(Math.random()) * radius;
+      const size = Math.max(1.4, width * (0.08 + Math.random() * 0.14));
+      const px = x + Math.cos(angle) * dist;
+      const py = y + Math.sin(angle) * dist;
+      const star = palette[Math.floor(Math.random() * palette.length)];
+      if (i % 3 === 0) {
+        ctx.globalAlpha = 0.5 + Math.random() * 0.4;
+        ctx.fillStyle = star;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(0.6, size * 0.3), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        drawSparkle(px, py, size, Math.random() * Math.PI / 2, star, 0.6 + Math.random() * 0.4);
+      }
+    }
+    resetCtx();
+  }
+
+  function renderSegment(from, ctrl, to) {
+    const width = brushWidth();
+    const color = brushColor();
+    if (tool === 'eraser') {
+      roundBrush(from, ctrl, to, width, color);
+      return;
+    }
+    switch (currentBrush) {
+      case 'smooth': smoothBrush(from, ctrl, to, width, color); break;
+      case 'rough': roughBrush(from, ctrl, to, width, color); break;
+      case 'oil': oilBrush(from, ctrl, to, width, color); break;
+      case 'water': waterBrush(from, ctrl, to, width, color); break;
+      case 'neon': neonBrush(from, ctrl, to, width, color); break;
+      default: roundBrush(from, ctrl, to, width, color);
+    }
+  }
+
+  function isDabMode() {
+    return tool === 'brush' && DAB_BRUSHES.has(currentBrush);
+  }
+
+  function dabSpacing() {
+    const w = Math.max(1, currentSize);
+    switch (currentBrush) {
+      case 'crayon': return Math.max(1.5, w * 0.14);
+      case 'texture': return Math.max(1.5, w * 0.16);
+      case 'spray': return Math.max(2, w * 0.12);
+      case 'glitter': return Math.max(2.5, w * 0.3);
+      case 'calli': return Math.max(1, w * 0.08);
+      case 'pixel': return Math.max(2, Math.round(w * 0.5) * 0.9);
+      default: return 3;
+    }
+  }
+
+  function stampDab(x, y) {
+    const width = currentSize;
+    const color = currentColor;
+    switch (currentBrush) {
+      case 'crayon': crayonDab(x, y, width, color); break;
+      case 'texture': textureDab(x, y, width, color); break;
+      case 'spray': sprayDab(x, y, width, color); break;
+      case 'glitter': sparkleDab(x, y, width, color); break;
+      case 'calli': calliDab(x, y, width, color); break;
+      case 'pixel': pixelDab(x, y, width, color); break;
+      default: break;
+    }
+  }
+
+  let stampRemain = 0;
+
+  function stampAlong(from, to) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist === 0) return;
+    const spacing = dabSpacing();
+    let pos = stampRemain > 0 ? stampRemain : spacing;
+    while (pos <= dist) {
+      const t = pos / dist;
+      stampDab(from.x + dx * t, from.y + dy * t);
+      pos += spacing;
+    }
+    stampRemain = pos - dist;
   }
 
   function onPointerDown(event) {
@@ -115,7 +439,12 @@
     drawing = true;
     lastPoint = getPoint(event);
     lastMid = lastPoint;
-    drawDot(lastPoint);
+    stampRemain = 0;
+    if (isDabMode()) {
+      stampDab(lastPoint.x, lastPoint.y);
+    } else {
+      renderSegment(lastPoint, lastPoint, lastPoint);
+    }
   }
 
   function onPointerMove(event) {
@@ -123,20 +452,27 @@
     event.preventDefault();
 
     const point = getPoint(event);
+    if (isDabMode()) {
+      stampAlong(lastPoint, point);
+      lastPoint = point;
+      return;
+    }
     const mid = { x: (lastPoint.x + point.x) / 2, y: (lastPoint.y + point.y) / 2 };
-    drawCurve(lastMid, lastPoint, mid);
+    renderSegment(lastMid, lastPoint, mid);
     lastMid = mid;
     lastPoint = point;
   }
 
   function onPointerUp(event) {
     if (!drawing) return;
-    if (lastPoint && lastMid && (lastPoint.x !== lastMid.x || lastPoint.y !== lastMid.y)) {
-      drawLine(lastMid, lastPoint);
+    if (!isDabMode() && lastPoint && lastMid && (lastPoint.x !== lastMid.x || lastPoint.y !== lastMid.y)) {
+      const mid = { x: (lastMid.x + lastPoint.x) / 2, y: (lastMid.y + lastPoint.y) / 2 };
+      renderSegment(lastMid, mid, lastPoint);
     }
     drawing = false;
     lastPoint = null;
     lastMid = null;
+    stampRemain = 0;
     if (canvas.hasPointerCapture && canvas.hasPointerCapture(event.pointerId)) {
       canvas.releasePointerCapture(event.pointerId);
     }
@@ -723,18 +1059,61 @@
     document.getElementById('toolEraser').classList.toggle('active', tool === 'eraser');
   }
 
-  function selectSize(size, button) {
-    currentSize = size;
-    document.querySelectorAll('.size').forEach((el) => el.classList.remove('active'));
-    button.classList.add('active');
+  const brushListEl = document.getElementById('brushList');
+  const sizeRange = document.getElementById('sizeRange');
+  const sizeValueEl = document.getElementById('sizeValue');
+
+  function selectBrush(id) {
+    currentBrush = id;
+    brushListEl.querySelectorAll('.brush-chip').forEach((el) => {
+      const active = el.dataset.brush === currentBrush;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    setTool('brush');
   }
+
+  function renderBrushList() {
+    brushListEl.innerHTML = '';
+    BRUSHES.forEach((brush) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'brush-chip' + (brush.id === currentBrush ? ' active' : '');
+      button.dataset.brush = brush.id;
+      button.title = 'Kuas ' + brush.name;
+      button.setAttribute('aria-pressed', brush.id === currentBrush ? 'true' : 'false');
+
+      const icon = document.createElement('span');
+      icon.className = 'brush-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = brush.icon;
+
+      const name = document.createElement('span');
+      name.textContent = brush.name;
+
+      button.append(icon, name);
+      button.addEventListener('click', () => selectBrush(brush.id));
+      brushListEl.appendChild(button);
+    });
+  }
+
+  function updateSizeUI() {
+    sizeRange.value = String(currentSize);
+    sizeValueEl.textContent = String(currentSize);
+    const pct = ((currentSize - SIZE_MIN) / (SIZE_MAX - SIZE_MIN)) * 100;
+    sizeRange.style.setProperty('--track',
+      'linear-gradient(to right, #7c5cff 0%, #38bdf8 ' + pct + '%, #2b3242 ' + pct + '%, #2b3242 100%)');
+  }
+
+  sizeRange.addEventListener('input', () => {
+    let value = Number(sizeRange.value);
+    if (!Number.isFinite(value)) value = 16;
+    currentSize = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(value)));
+    updateSizeUI();
+  });
 
   document.getElementById('toolBrush').addEventListener('click', () => setTool('brush'));
   document.getElementById('toolEraser').addEventListener('click', () => setTool('eraser'));
-
-  document.querySelectorAll('.size').forEach((button) => {
-    button.addEventListener('click', () => selectSize(Number(button.dataset.size), button));
-  });
 
   document.getElementById('btnUndo').addEventListener('click', undo);
   document.getElementById('btnRedo').addEventListener('click', redo);
@@ -961,6 +1340,8 @@
   });
 
   updatePickerUI();
+  renderBrushList();
+  updateSizeUI();
   renderChallengeGrid();
   renderStars();
 })();
