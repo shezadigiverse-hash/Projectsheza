@@ -130,34 +130,6 @@ h1 {
   gap: 8px;
 }
 
-.palette {
-  gap: 7px;
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.65);
-  border-radius: 999px;
-  box-shadow: inset 0 2px 6px rgba(43, 58, 103, 0.08);
-}
-
-.swatch {
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 3px solid rgba(255, 255, 255, 0.9);
-  border-radius: 50%;
-  cursor: pointer;
-  box-shadow: 0 3px 0 rgba(43, 58, 103, 0.2), 0 4px 8px rgba(43, 58, 103, 0.12);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.swatch:hover {
-  transform: scale(1.08);
-}
-
-.swatch.selected {
-  transform: scale(1.14);
-  box-shadow: 0 0 0 3px #2b3a67, 0 4px 8px rgba(43, 58, 103, 0.25);
-}
-
 .tools {
   padding: 8px 12px;
   background: rgba(255, 255, 255, 0.65);
@@ -227,16 +199,6 @@ h1 {
 
   .btn {
     padding: 8px 12px;
-  }
-
-  .palette {
-    border-radius: 22px;
-    padding: 7px 10px;
-  }
-
-  .swatch {
-    width: 34px;
-    height: 34px;
   }
 
   .tool,

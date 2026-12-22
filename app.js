@@ -3,19 +3,13 @@
 
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
-  const paletteEl = document.getElementById('palette');
-
-  const COLORS = [
-    '#e53935', '#fb8c00', '#fdd835', '#43a047',
-    '#00acc1', '#1e88e5', '#5e35b1', '#d81b60',
-    '#8d6e63', '#212121', '#9e9e9e', '#ffffff'
-  ];
+  const DEFAULT_COLOR = '#e53935';
 
   const HISTORY_MAX = 15;
   const PAPER_COLOR = '#ffffff';
 
   let tool = 'brush';
-  let currentColor = COLORS[0];
+  let currentColor = DEFAULT_COLOR;
   let currentSize = 16;
   let drawing = false;
   let lastPoint = null;
@@ -180,17 +174,8 @@
 
   /* ---------- Toolbar UI ---------- */
 
-  function selectColor(color, button) {
-    currentColor = color;
-    document.querySelectorAll('.swatch').forEach((el) => el.classList.remove('selected'));
-    button.classList.add('selected');
-    setTool('brush');
-    syncPickerFromColor();
-  }
-
   function setColorFromPicker(color) {
     currentColor = color;
-    document.querySelectorAll('.swatch').forEach((el) => el.classList.remove('selected'));
     setTool('brush');
   }
 
@@ -205,17 +190,6 @@
     document.querySelectorAll('.size').forEach((el) => el.classList.remove('active'));
     button.classList.add('active');
   }
-
-  COLORS.forEach((color, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'swatch' + (index === 0 ? ' selected' : '');
-    button.style.backgroundColor = color;
-    button.title = 'Warna ' + (index + 1);
-    button.setAttribute('aria-label', 'Warna ' + (index + 1));
-    button.addEventListener('click', () => selectColor(color, button));
-    paletteEl.appendChild(button);
-  });
 
   document.getElementById('toolBrush').addEventListener('click', () => setTool('brush'));
   document.getElementById('toolEraser').addEventListener('click', () => setTool('eraser'));
