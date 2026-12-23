@@ -6,6 +6,9 @@
   --media-ink: #26344d;
   --media-muted: #5d6f8c;
   --media-input-bg: #fff;
+  --media-card-bg: #fff;
+  --media-card-border: #e2ecfb;
+  --media-accent: #7b5cff;
   margin-top: 18px;
   padding: 14px 16px;
   border: 3px solid var(--media-border);
@@ -41,7 +44,7 @@
 }
 
 .media-search-row:focus-within {
-  border-color: #7b5cff;
+  border-color: var(--media-accent);
   box-shadow: 0 0 0 4px rgba(123, 92, 255, 0.15);
 }
 
@@ -65,6 +68,33 @@
   opacity: 0.85;
 }
 
+.media-search-btn {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--media-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.media-search-btn:hover {
+  filter: brightness(1.08);
+}
+
+.media-search-btn:active {
+  transform: translateY(2px);
+}
+
+.media-search-btn:focus-visible {
+  outline: 3px solid var(--media-accent);
+  outline-offset: 2px;
+}
+
 .media-links {
   display: flex;
   flex-wrap: wrap;
@@ -81,28 +111,26 @@
   border-radius: 14px;
   background: #8a94aa;
   color: #fff;
+  font: inherit;
   font-size: 0.95rem;
   font-weight: 800;
-  text-decoration: none;
+  cursor: pointer;
   box-shadow: 0 4px 0 rgba(38, 52, 77, 0.18);
-  transition: transform 0.08s ease, filter 0.1s ease;
+  transition: transform 0.08s ease, filter 0.1s ease, opacity 0.1s ease;
   touch-action: manipulation;
 }
 
-.media-link[data-service='youtube'] {
+.media-link[data-service='video'] {
   background: #e62117;
 }
 
-.media-link[data-service='google'] {
-  background: #1a73e8;
-}
-
-.media-link[data-service='spotify'] {
+.media-link[data-service='music'] {
   background: #1db954;
 }
 
-.media-link[data-service='tiktok'] {
-  background: #111111;
+.media-link[aria-pressed='false'] {
+  opacity: 0.6;
+  filter: grayscale(0.35);
 }
 
 .media-link:hover {
@@ -114,14 +142,8 @@
   box-shadow: 0 1px 0 rgba(38, 52, 77, 0.18);
 }
 
-.media-link[aria-disabled='true'] {
-  opacity: 0.45;
-  filter: grayscale(0.4);
-  cursor: not-allowed;
-}
-
 .media-link:focus-visible {
-  outline: 3px solid #7b5cff;
+  outline: 3px solid var(--media-accent);
   outline-offset: 2px;
 }
 
@@ -130,4 +152,126 @@
   color: #c0392b;
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+.media-player {
+  margin-top: 12px;
+}
+
+.media-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 14px;
+  background: #000;
+}
+
+.media-audio {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 3px solid var(--media-card-border);
+  border-radius: 14px;
+  background: var(--media-card-bg);
+}
+
+.media-audio-title {
+  margin: 0;
+  color: var(--media-ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.media-audio audio {
+  width: 100%;
+}
+
+.media-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.media-results:empty {
+  display: none;
+}
+
+.media-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 3px solid var(--media-card-border);
+  border-radius: 14px;
+  background: var(--media-card-bg);
+  color: var(--media-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.media-item:hover {
+  border-color: var(--media-accent);
+}
+
+.media-item.is-active {
+  border-color: var(--media-accent);
+  box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.18);
+}
+
+.media-item:focus-visible {
+  outline: 3px solid var(--media-accent);
+  outline-offset: 2px;
+}
+
+.media-thumb {
+  display: block;
+  flex: 0 0 auto;
+  width: 84px;
+  height: 62px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #dfe8f7;
+}
+
+.media-thumb-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--media-card-border);
+  font-size: 1.5rem;
+}
+
+.media-item-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.media-item-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.media-item-meta {
+  color: var(--media-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

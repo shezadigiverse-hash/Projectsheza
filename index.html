@@ -48,6 +48,11 @@
           <strong data-i18n="cardMusic">Musik</strong>
           <span data-i18n="cardMusicDesc">Main xylophone dan ikuti lagu.</span>
         </button>
+        <button type="button" class="mode-card card-puzzle" data-target="puzzle">
+          <span class="mode-emoji" aria-hidden="true">🧩</span>
+          <strong data-i18n="cardPuzzle">Puzzle</strong>
+          <span data-i18n="cardPuzzleDesc">Susun keping gambar jadi gambar utuh.</span>
+        </button>
         <a class="mode-card card-draw" href="studio.html">
           <span class="mode-emoji" aria-hidden="true">🖍️</span>
           <strong data-i18n="cardDraw">Menggambar</strong>
@@ -80,6 +85,7 @@
         </div>
         <div class="page-chips read-tabs" id="readTabs" role="group" aria-label="Pilih kegiatan membaca">
           <button type="button" class="page-chip active" data-readmode="latihan" aria-pressed="true" data-i18n="tabPractice">📝 Latihan</button>
+          <button type="button" class="page-chip" data-readmode="eja" aria-pressed="false" data-i18n="tabSpell">🔤 Mengeja</button>
           <button type="button" class="page-chip" data-readmode="cerita" aria-pressed="false" data-i18n="tabStory">📚 Buku Cerita</button>
         </div>
         <div id="readPractice">
@@ -103,6 +109,18 @@
               <button type="button" id="bookNext" class="big-btn primary">➡️ Berikutnya</button>
             </div>
           </div>
+        </div>
+        <div id="readSpell" hidden>
+          <div class="question-row">
+            <p class="question" id="spellPrompt" data-i18n="spellPrompt">Ketuk huruf untuk mengeja kata ini</p>
+            <button type="button" id="spellSpeak" class="speak-btn" title="Dengar" aria-label="Dengar">🔊</button>
+          </div>
+          <div class="read-visual">
+            <span class="read-emoji" id="spellEmoji" aria-hidden="true">🍎</span>
+            <div class="spell-slots" id="spellSlots" role="group" aria-label="Huruf kata"></div>
+          </div>
+          <div class="options" id="spellOptions"></div>
+          <p class="feedback" id="spellFeedback" role="status" aria-live="polite"></p>
         </div>
       </div>
     </section>
@@ -141,14 +159,50 @@
         </div>
         <div class="media-panel" data-media-panel>
           <h3 class="media-title" data-i18n="mediaTitle">🔎 Cari musik &amp; video</h3>
-          <p class="media-hint" data-i18n="mediaHint">Ketik judul lagu atau video, lalu pilih tempat mencari.</p>
+          <p class="media-hint" data-i18n="mediaHint">Ketik judul lagu atau video. Hasil muncul di halaman ini.</p>
           <div class="media-search-row">
             <span aria-hidden="true">🔎</span>
             <input type="search" id="colorMediaInput" class="media-input" placeholder="Cari lagu atau video…" aria-label="Cari lagu atau video…" autocomplete="off">
+            <button type="button" class="media-search-btn" data-media-submit data-i18n="mediaSearchBtn">Cari</button>
           </div>
-          <div class="media-links" id="colorMediaSources" role="group" aria-label="Cari di internet"></div>
-          <p class="media-msg" data-media-msg hidden><span data-i18n="mediaEmpty">Tulis judul lagu atau video dulu.</span></p>
+          <div class="media-links" id="colorMediaSources" role="group" aria-label="Pilih sumber pencarian">
+            <button type="button" class="media-link" data-service="video" data-media-source="video" aria-pressed="true" data-i18n="mediaTabVideo">🎬 Video</button>
+            <button type="button" class="media-link" data-service="music" data-media-source="music" aria-pressed="false" data-i18n="mediaTabMusic">🎵 Musik</button>
+          </div>
+          <p class="media-msg" data-media-msg hidden></p>
+          <div class="media-player" data-media-player hidden></div>
+          <div class="media-results" data-media-results aria-live="polite"></div>
+          <p hidden data-media-text="empty" data-i18n="mediaEmpty">Tulis judul lagu atau video dulu.</p>
+          <p hidden data-media-text="loading" data-i18n="mediaLoading">Mencari…</p>
+          <p hidden data-media-text="noresult" data-i18n="mediaNoResult">Tidak ada hasil. Coba kata lain.</p>
+          <p hidden data-media-text="error" data-i18n="mediaError">Pencarian gagal. Coba lagi.</p>
         </div>
+      </div>
+    </section>
+
+    <section id="screenPuzzle" class="screen" hidden>
+      <div class="game-panel">
+        <div class="game-head">
+          <h2 data-i18n="puzzleTitle">🧩 Ayo Menyusun Puzzle</h2>
+          <span class="progress" data-i18n="puzzleHint">Ketuk dua keping untuk menukar posisinya</span>
+        </div>
+        <div class="page-chips" id="puzzlePictures" role="group" aria-label="Pilih gambar puzzle"></div>
+        <div class="puzzle-toolbar">
+          <div class="page-chips puzzle-sizes" id="puzzleSizes" role="group" aria-label="Pilih jumlah keping">
+            <button type="button" class="page-chip" data-puzzle-size="2" aria-pressed="true" data-i18n="puzzleSize4">2×2 · 4 keping</button>
+            <button type="button" class="page-chip" data-puzzle-size="3" aria-pressed="false" data-i18n="puzzleSize9">3×3 · 9 keping</button>
+          </div>
+          <button type="button" id="puzzleShuffle" class="big-btn" data-i18n="puzzleShuffle">🔀 Acak Lagi</button>
+        </div>
+        <div class="puzzle-wrap">
+          <div class="puzzle-board" id="puzzleBoard" role="group" aria-label="Papan puzzle"></div>
+          <figure class="puzzle-preview">
+            <img id="puzzlePreviewImg" alt="">
+            <figcaption data-i18n="puzzlePreviewLabel">Gambar asli</figcaption>
+          </figure>
+        </div>
+        <input type="file" id="puzzleUpload" accept="image/*" hidden>
+        <p class="feedback" id="puzzleFeedback" role="status" aria-live="polite"></p>
       </div>
     </section>
   </main>

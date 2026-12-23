@@ -240,6 +240,8 @@
     $('colorMediaInput').placeholder = t('mediaPlaceholder');
     $('colorMediaInput').setAttribute('aria-label', t('mediaPlaceholder'));
     $('colorMediaSources').setAttribute('aria-label', t('mediaSourcesAria'));
+    $('puzzlePictures').setAttribute('aria-label', t('puzzlePicturesAria'));
+    $('puzzleSizes').setAttribute('aria-label', t('puzzleSizeAria'));
     renderLangList();
     clearTimeout(pendingTimer);
     pendingTimer = null;
@@ -252,6 +254,9 @@
       renderColorPages();
       renderPalette();
       updateColorSvgLabel();
+    } else if (currentScreen === 'puzzle' && puzzleReady) {
+      renderPuzzleChips();
+      renderPuzzle();
     }
   }
 
@@ -274,7 +279,8 @@
     counting: $('screenCounting'),
     reading: $('screenReading'),
     music: $('screenMusic'),
-    coloring: $('screenColoring')
+    coloring: $('screenColoring'),
+    puzzle: $('screenPuzzle')
   };
 
   let currentScreen = 'home';
@@ -303,6 +309,7 @@
     if (name === 'reading') enterReading();
     if (name === 'music') initMusic();
     if (name === 'coloring') initColoring();
+    if (name === 'puzzle') initPuzzle();
     window.scrollTo(0, 0);
   }
 
@@ -492,8 +499,10 @@
     pendingTimer = null;
     stopSpeech();
     const isBook = mode === 'cerita';
-    $('readPractice').hidden = isBook;
+    const isSpell = mode === 'eja';
+    $('readPractice').hidden = isBook || isSpell;
     $('readBook').hidden = !isBook;
+    $('readSpell').hidden = !isSpell;
     document.querySelectorAll('#readTabs .page-chip').forEach((chip) => {
       const active = chip.dataset.readmode === mode;
       chip.classList.toggle('active', active);
@@ -502,6 +511,8 @@
     if (isBook) {
       renderBookList();
       openBook(bookIndex, false);
+    } else if (isSpell) {
+      startSpellingRound();
     } else {
       startReadingRound();
     }
@@ -679,6 +690,131 @@
       soundWrong();
       $('readFeedback').textContent = t('readWrong');
       setTimeout(() => button.classList.remove('wrong'), 450);
+    }
+  }
+
+  /* ---------- Mengeja ---------- */
+
+  const SPELL_ROUND = 8;
+  let spellIndex = 0;
+  let spellCorrect = 0;
+  let spellLocked = false;
+  let spellWord = '';
+  let spellLetters = [];
+  let spellPos = 0;
+
+  function splitLetters(word) {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      try {
+        const segmenter = new Intl.Segmenter(langInfo().code, { granularity: 'grapheme' });
+        return Array.from(segmenter.segment(word), (part) => part.segment);
+      } catch (_) {
+        /* pakai cara biasa */
+      }
+    }
+    return Array.from(word);
+  }
+
+  function spellWords() {
+    const list = [];
+    dict().words.forEach((word, index) => {
+      if (!word || !/^[\p{L}\p{M}]+$/u.test(word)) return;
+      const letters = splitLetters(word);
+      if (letters.length < 2 || letters.length > 10) return;
+      list.push({ word, emoji: (WORDS[index] && WORDS[index].emoji) || '📖', letters });
+    });
+    return list;
+  }
+
+  function startSpellingRound() {
+    spellIndex = 0;
+    spellCorrect = 0;
+    nextSpellQuestion();
+  }
+
+  function renderSpellSlots() {
+    const box = $('spellSlots');
+    box.innerHTML = '';
+    spellLetters.forEach((letter, index) => {
+      const slot = document.createElement('span');
+      slot.className = 'spell-slot' + (index < spellPos ? ' filled' : '');
+      slot.textContent = index < spellPos ? letter : '';
+      box.appendChild(slot);
+    });
+  }
+
+  function nextSpellQuestion() {
+    const list = spellWords();
+    if (!list.length) {
+      setReadMode('latihan');
+      return;
+    }
+    if (spellIndex >= SPELL_ROUND) {
+      finishRound(t('gameRead'), spellCorrect, SPELL_ROUND, startSpellingRound);
+      return;
+    }
+    spellIndex += 1;
+    spellLocked = false;
+    spellPos = 0;
+    $('readProgress').textContent = t('readProgress', { n: spellIndex, total: SPELL_ROUND });
+    $('spellFeedback').textContent = '';
+
+    const item = pick(list);
+    spellWord = item.word;
+    spellLetters = item.letters.map((letter) => letter.toLocaleUpperCase());
+    $('spellEmoji').textContent = item.emoji;
+    $('spellPrompt').textContent = t('spellPrompt');
+    $('spellSpeak').onclick = () => speak(spellWord);
+    $('spellSlots').setAttribute('aria-label', t('spellPrompt'));
+    renderSpellSlots();
+
+    // Kocok huruf. Kalau urutannya sudah benar, kocok lagi.
+    const target = spellLetters.join('\u0000');
+    let order = spellLetters.slice();
+    let guard = 0;
+    do {
+      order = shuffle(spellLetters.slice());
+      guard += 1;
+    } while (guard < 20 && order.length > 1 && order.join('\u0000') === target);
+
+    const box = $('spellOptions');
+    box.innerHTML = '';
+    order.forEach((letter) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'option-btn option-letter spell-letter';
+      button.textContent = letter;
+      button.setAttribute('aria-label', t('readAriaAwal', { letter }));
+      button.addEventListener('click', () => tapSpellLetter(button, letter));
+      box.appendChild(button);
+    });
+    speak(spellWord);
+  }
+
+  function tapSpellLetter(button, letter) {
+    if (spellLocked || button.disabled) return;
+    const need = spellLetters[spellPos];
+    if (!need) return;
+    if (letter !== need) {
+      button.classList.add('wrong');
+      soundWrong();
+      $('spellFeedback').textContent = t('readWrong');
+      setTimeout(() => button.classList.remove('wrong'), 450);
+      return;
+    }
+    button.disabled = true;
+    button.classList.add('correct');
+    spellPos += 1;
+    renderSpellSlots();
+    soundTap();
+    if (spellPos >= spellLetters.length) {
+      spellLocked = true;
+      spellCorrect += 1;
+      addStars(1);
+      soundCorrect();
+      $('spellFeedback').textContent = t('spellCorrect', { word: spellWord });
+      speak(t('readCorrectSpeak', { word: spellWord }));
+      schedule(nextSpellQuestion, 1700);
     }
   }
 
@@ -1069,6 +1205,278 @@
     };
     image.onerror = () => URL.revokeObjectURL(url);
     image.src = url;
+  }
+
+  /* ---------- Game 5: Puzzle ---------- */
+
+  const PUZZLE_PICS = [
+    { id: 'kucing', icon: '🐱', src: 'images/puzzle-kucing.png' },
+    { id: 'ikan', icon: '🐟', src: 'images/puzzle-ikan.png' },
+    { id: 'rumah', icon: '🏠', src: 'images/puzzle-rumah.png' }
+  ];
+  const PUZZLE_CUSTOM_KEY = 'ayoBelajar.puzzleCustom.v1';
+
+  let puzzlePic = PUZZLE_PICS[0].id;
+  let puzzleCustomSrc = '';
+  let puzzleGrid = 2;
+  let puzzleOrder = [];
+  let puzzleSelected = -1;
+  let puzzleSolved = false;
+  let puzzleReady = false;
+
+  function loadPuzzleCustom() {
+    try {
+      const saved = localStorage.getItem(PUZZLE_CUSTOM_KEY);
+      if (saved && saved.indexOf('data:image/') === 0) puzzleCustomSrc = saved;
+    } catch (_) {
+      /* abaikan */
+    }
+  }
+
+  function savePuzzleCustom(value) {
+    try {
+      localStorage.setItem(PUZZLE_CUSTOM_KEY, value);
+    } catch (_) {
+      /* gambar terlalu besar untuk disimpan, tetap dipakai di layar */
+    }
+  }
+
+  function puzzlePicId() {
+    if (puzzlePic === 'custom' && puzzleCustomSrc) return 'custom';
+    return PUZZLE_PICS.some((pic) => pic.id === puzzlePic) ? puzzlePic : PUZZLE_PICS[0].id;
+  }
+
+  function puzzleImageSrc() {
+    if (puzzlePicId() === 'custom') return puzzleCustomSrc;
+    const pic = PUZZLE_PICS.find((item) => item.id === puzzlePicId()) || PUZZLE_PICS[0];
+    return pic.src;
+  }
+
+  function puzzleName() {
+    if (puzzlePicId() === 'custom') return t('puzzleCustomName');
+    const index = PUZZLE_PICS.findIndex((item) => item.id === puzzlePicId());
+    return (dict().puzzles || [])[index] || '';
+  }
+
+  function shufflePuzzleOrder() {
+    const total = puzzleGrid * puzzleGrid;
+    let order = [];
+    let guard = 0;
+    do {
+      order = shuffle([...Array(total).keys()]);
+      guard += 1;
+    } while (guard < 50 && order.every((piece, pos) => piece === pos));
+    puzzleOrder = order;
+  }
+
+  function shufflePuzzle() {
+    shufflePuzzleOrder();
+    puzzleSelected = -1;
+    puzzleSolved = false;
+    $('puzzleFeedback').textContent = '';
+    renderPuzzle();
+  }
+
+  function renderPuzzleChips() {
+    const box = $('puzzlePictures');
+    if (!box) return;
+    box.innerHTML = '';
+    const active = puzzlePicId();
+    const names = dict().puzzles || [];
+
+    function addChip(id, label) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'page-chip' + (active === id ? ' active' : '');
+      button.textContent = label;
+      button.setAttribute('aria-pressed', active === id ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        if (id === 'custom') {
+          if (puzzleCustomSrc) {
+            if (puzzlePicId() === 'custom') return;
+            puzzlePic = 'custom';
+            soundTap();
+            renderPuzzleChips();
+            shufflePuzzle();
+          } else {
+            soundTap();
+            $('puzzleUpload').click();
+          }
+          return;
+        }
+        if (puzzlePic === id) return;
+        puzzlePic = id;
+        soundTap();
+        renderPuzzleChips();
+        shufflePuzzle();
+      });
+      box.appendChild(button);
+    }
+
+    PUZZLE_PICS.forEach((pic, index) => addChip(pic.id, pic.icon + ' ' + (names[index] || '')));
+    addChip('custom', puzzleCustomSrc ? '📷 ' + t('puzzleCustomName') : t('puzzleCustom'));
+  }
+
+  function renderPuzzle() {
+    const board = $('puzzleBoard');
+    if (!board) return;
+    const total = puzzleGrid * puzzleGrid;
+    if (puzzleOrder.length !== total) shufflePuzzleOrder();
+    const src = puzzleImageSrc();
+    const name = puzzleName();
+
+    document.querySelectorAll('#puzzleSizes [data-puzzle-size]').forEach((chip) => {
+      const on = Number(chip.dataset.puzzleSize) === puzzleGrid;
+      chip.classList.toggle('active', on);
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    board.style.gridTemplateColumns = 'repeat(' + puzzleGrid + ', minmax(0, 1fr))';
+    board.classList.toggle('done', puzzleSolved);
+    board.setAttribute('aria-label', t('puzzleBoardAria', { name }));
+
+    const preview = $('puzzlePreviewImg');
+    preview.src = src;
+    preview.alt = t('puzzlePreviewAria', { name });
+
+    board.innerHTML = '';
+    const zoom = puzzleGrid * 100;
+    for (let pos = 0; pos < total; pos += 1) {
+      const piece = puzzleOrder[pos];
+      const row = Math.floor(piece / puzzleGrid);
+      const col = piece % puzzleGrid;
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'puzzle-tile' + (pos === puzzleSelected ? ' selected' : '');
+      tile.dataset.pos = String(pos);
+      tile.style.backgroundImage = 'url("' + src + '")';
+      tile.style.backgroundSize = zoom + '% ' + zoom + '%';
+      tile.style.backgroundPosition = (col / (puzzleGrid - 1) * 100) + '% ' + (row / (puzzleGrid - 1) * 100) + '%';
+      tile.setAttribute('aria-label', t('puzzleTileAria', { n: pos + 1 }));
+      tile.setAttribute('aria-pressed', pos === puzzleSelected ? 'true' : 'false');
+      board.appendChild(tile);
+    }
+  }
+
+  function onPuzzleTile(pos) {
+    if (puzzleSolved || pos < 0 || pos >= puzzleOrder.length) return;
+    if (puzzleSelected === -1) {
+      puzzleSelected = pos;
+      soundTap();
+      renderPuzzle();
+      return;
+    }
+    if (puzzleSelected === pos) {
+      puzzleSelected = -1;
+      soundTap();
+      renderPuzzle();
+      return;
+    }
+    const from = puzzleSelected;
+    const tmp = puzzleOrder[from];
+    puzzleOrder[from] = puzzleOrder[pos];
+    puzzleOrder[pos] = tmp;
+    puzzleSelected = -1;
+    if (puzzleOrder.every((piece, index) => piece === index)) {
+      puzzleSolved = true;
+      renderPuzzle();
+      addStars(1);
+      soundWin();
+      $('puzzleFeedback').textContent = t('puzzleSolved');
+      speak(t('puzzleSolvedSpeak'));
+    } else {
+      soundTap();
+      renderPuzzle();
+    }
+  }
+
+  function showPuzzleError() {
+    soundWrong();
+    $('puzzleFeedback').textContent = t('puzzleFileError');
+  }
+
+  function usePuzzleUpload(file) {
+    if (!file || (file.type && file.type.indexOf('image/') !== 0)) {
+      showPuzzleError();
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        try {
+          // Potong jadi persegi di tengah supaya gambar tidak gepeng.
+          const side = Math.min(image.naturalWidth, image.naturalHeight);
+          if (!side) throw new Error('empty');
+          const out = Math.min(720, side);
+          const canvas = document.createElement('canvas');
+          canvas.width = out;
+          canvas.height = out;
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, out, out);
+          context.drawImage(
+            image,
+            Math.floor((image.naturalWidth - side) / 2),
+            Math.floor((image.naturalHeight - side) / 2),
+            side,
+            side,
+            0,
+            0,
+            out,
+            out
+          );
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          puzzleCustomSrc = dataUrl;
+          puzzlePic = 'custom';
+          savePuzzleCustom(dataUrl);
+          soundTap();
+          renderPuzzleChips();
+          shufflePuzzle();
+        } catch (_) {
+          showPuzzleError();
+        }
+      };
+      image.onerror = showPuzzleError;
+      image.src = String(reader.result || '');
+    };
+    reader.onerror = showPuzzleError;
+    reader.readAsDataURL(file);
+  }
+
+  function initPuzzle() {
+    if (puzzleReady) return;
+    puzzleReady = true;
+    loadPuzzleCustom();
+    if (puzzleOrder.length !== puzzleGrid * puzzleGrid) shufflePuzzleOrder();
+    $('puzzlePictures').setAttribute('aria-label', t('puzzlePicturesAria'));
+    $('puzzleSizes').setAttribute('aria-label', t('puzzleSizeAria'));
+    $('puzzleSizes').addEventListener('click', (event) => {
+      const chip = event.target.closest('[data-puzzle-size]');
+      if (!chip) return;
+      const size = Number(chip.dataset.puzzleSize);
+      if ((size !== 2 && size !== 3) || size === puzzleGrid) return;
+      puzzleGrid = size;
+      soundTap();
+      shufflePuzzle();
+    });
+    $('puzzleShuffle').addEventListener('click', () => {
+      soundTap();
+      shufflePuzzle();
+    });
+    $('puzzleBoard').addEventListener('click', (event) => {
+      const tile = event.target.closest('.puzzle-tile');
+      if (!tile) return;
+      onPuzzleTile(Number(tile.dataset.pos));
+    });
+    $('puzzleUpload').addEventListener('change', (event) => {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      input.value = '';
+      usePuzzleUpload(file);
+    });
+    renderPuzzleChips();
+    shufflePuzzle();
   }
 
   /* ---------- Hadiah akhir babak ---------- */

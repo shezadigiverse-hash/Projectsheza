@@ -1015,7 +1015,7 @@ h1 {
 /* ---------- Panel pencarian musik ---------- */
 
 .media-dialog {
-  width: min(500px, 100%);
+  width: min(560px, 100%);
 }
 
 .media-dialog .media-panel {
@@ -1024,6 +1024,8 @@ h1 {
   --media-ink: var(--text);
   --media-muted: var(--muted);
   --media-input-bg: var(--bg-2);
+  --media-card-bg: var(--bg-2);
+  --media-card-border: var(--line);
   margin-top: 0;
   padding: 0;
   border: none;

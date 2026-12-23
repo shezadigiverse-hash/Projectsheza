@@ -223,13 +223,23 @@
       </header>
       <div class="picker-body">
         <div class="media-panel" data-media-panel>
-          <p class="media-hint">Ketik judul lagu atau video, lalu pilih tempat mencari: YouTube, Google, Spotify, atau TikTok. Hasil terbuka di tab baru, tanpa perlu daftar atau masuk.</p>
+          <p class="media-hint">Ketik judul lagu atau video. Pilih dari banyak hasil. Kalau lagunya punya video, videonya diputar di sini. Tidak pindah tab.</p>
           <div class="media-search-row">
             <span aria-hidden="true">🔎</span>
             <input type="search" id="studioMediaInput" class="media-input" placeholder="Cari lagu atau video…" aria-label="Cari lagu atau video…" autocomplete="off">
+            <button type="button" class="media-search-btn" data-media-submit>Cari</button>
           </div>
-          <div class="media-links" id="studioMediaSources" role="group" aria-label="Cari di internet"></div>
-          <p class="media-msg" data-media-msg hidden>Tulis judul lagu atau video dulu.</p>
+          <div class="media-links" id="studioMediaSources" role="group" aria-label="Pilih sumber pencarian">
+            <button type="button" class="media-link" data-service="video" data-media-source="video" aria-pressed="true">🎬 Video</button>
+            <button type="button" class="media-link" data-service="music" data-media-source="music" aria-pressed="false">🎵 Musik</button>
+          </div>
+          <p class="media-msg" data-media-msg hidden></p>
+          <div class="media-player" data-media-player hidden></div>
+          <div class="media-results" data-media-results aria-live="polite"></div>
+          <p hidden data-media-text="empty">Tulis judul lagu atau video dulu.</p>
+          <p hidden data-media-text="loading">Mencari…</p>
+          <p hidden data-media-text="noresult">Tidak ada hasil. Coba kata lain.</p>
+          <p hidden data-media-text="error">Pencarian gagal. Coba lagi.</p>
         </div>
       </div>
     </section>

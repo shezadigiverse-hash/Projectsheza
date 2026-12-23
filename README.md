@@ -1,11 +1,11 @@
 # Ayo Belajar & Bermain — Game PAUD
 
-Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **Berhitung**, **Membaca**, dan **Mewarnai**. Ada juga studio menggambar bebas. Aplikasi ini web statis: HTML, CSS, dan JavaScript murni, tanpa build.
+Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada beberapa permainan belajar: **Berhitung**, **Membaca**, **Mewarnai**, **Musik**, dan **Puzzle**. Ada juga studio menggambar bebas. Aplikasi ini web statis: HTML, CSS, dan JavaScript murni, tanpa build.
 
 ## Fitur
 
 ### Menu utama
-- Lima kartu mode: Berhitung, Membaca, Mewarnai, Musik, dan Menggambar.
+- Enam kartu mode: Berhitung, Membaca, Mewarnai, Musik, Puzzle, dan Menggambar.
 - Bintang terkumpul (⭐) tersimpan di browser. Setiap jawaban benar mendapat 1 bintang.
 - Tombol 🏠 untuk kembali ke menu.
 - Tombol 🌐 untuk mengganti bahasa: Indonesia, English, Español, Français, Deutsch, Português, العربية, हिन्दी, 中文, dan 日本語. Pilihan bahasa tersimpan di browser. Bahasa Arab memakai arah kanan-ke-kiri.
@@ -21,6 +21,7 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
   - **Kata**: lihat gambar, lalu pilih kata yang cocok.
   - **Huruf awal**: lihat gambar dan kata yang huruf depannya kosong, lalu pilih huruf yang benar.
 - Tombol 🔊 membacakan kata dengan suara bahasa yang dipilih.
+- Tab **🔤 Mengeja**: 8 kata per babak. Anak melihat gambar dan mendengar katanya, lalu mengetuk huruf satu per satu untuk mengeja kata. Huruf yang benar mengisi kotak, huruf yang salah bergetar. Setiap kata yang selesai dieja memberi 1 bintang.
 - Tab **📚 Buku Cerita**: 4 buku cerita pendek (5 halaman tiap buku) dengan gambar emoji, tombol halaman sebelumnya/berikutnya, dan suara baca otomatis. Menyelesaikan satu buku memberi 1 bintang.
 
 ### 🎵 Musik
@@ -30,14 +31,23 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 
 ### 🔎 Panel pencarian musik & video
 - Ada di halaman **Mewarnai** (di bawah tombol Simpan Gambar) dan di studio **Menggambar** (tombol **🎵 Cari Musik** di bilah atas).
-- Anak mengetik judul lagu atau video, lalu memilih **YouTube**, **Google**, **Spotify**, atau **TikTok**. Hasil terbuka di tab baru, tanpa perlu daftar atau masuk.
-- Pencarian memakai pencarian resmi tiap layanan, jadi mencakup seluruh dunia. Situs-situs itu tidak bisa ditanam di dalam aplikasi, jadi hasil selalu dibuka di tab baru.
+- Anak mengetik judul lagu atau video, lalu memilih sumber **🎬 Video** atau **🎵 Musik**. Semua hasil muncul dan diputar di halaman itu juga. Tidak ada tab baru.
+- Tab **Video** mencari video YouTube dari seluruh dunia (sampai 40 pilihan). Klik satu hasil untuk memutar video di panel.
+- Tab **Musik** mencari lagu dari katalog musik dunia (Deezer + iTunes, sampai 30 pilihan). Klik satu hasil: kalau lagunya punya video, videonya diputar di panel. Kalau tidak ada video, cuplikan lagu 30 detik yang diputar.
+- Google, Spotify, dan TikTok tidak mengizinkan hasilnya ditampilkan di dalam situs lain tanpa kunci API, jadi ketiganya tidak dipakai di panel ini.
 
 ### 🎨 Mewarnai
 - 4 gambar siap warna: Bunga, Ikan, Rumah, dan Kupu-kupu.
 - Pilih warna dari 12 pilihan, lalu sentuh bagian gambar untuk mengisinya.
 - Tombol **Hapus Warna** mengembalikan gambar ke putih.
 - Tombol **Simpan Gambar** mengunduh hasil warna sebagai PNG.
+
+### 🧩 Puzzle
+- 3 gambar bawaan: Kucing, Ikan, dan Rumah (`images/puzzle-*.png`).
+- Pilih jumlah keping **2×2** (4 keping) atau **3×3** (9 keping). Ketuk dua keping untuk menukar posisinya sampai gambar tersusun utuh.
+- Gambar asli ditampilkan kecil di samping papan sebagai contoh.
+- Tombol **🔀 Acak Lagi** mengocok ulang keping. Setiap puzzle yang selesai memberi 1 bintang.
+- Tombol **📷 Gambar Sendiri** memakai gambar dari perangkat (foto atau file gambar). Gambar dipotong persegi di tengah, disimpan di browser, dan bisa dipakai lagi kapan saja.
 
 ### 🖍️ Studio Menggambar
 - Kanvas gambar untuk mouse, jari, atau stylus.
@@ -48,8 +58,9 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 
 | File | Isi |
 | --- | --- |
-| `index.html` | Menu utama, permainan belajar, buku cerita, musik, mewarnai |
-| `paud.css`, `paud.js` | Tampilan dan logika Berhitung, Membaca, Musik, Mewarnai |
+| `index.html` | Menu utama, permainan belajar, buku cerita, musik, mewarnai, puzzle |
+| `paud.css`, `paud.js` | Tampilan dan logika Berhitung, Membaca, Musik, Mewarnai, Puzzle |
+| `images/` | Gambar puzzle bawaan |
 | `i18n.js` | Kamus 10 bahasa untuk semua teks dan isi permainan |
 | `media-search.js`, `media-search.css` | Panel pencarian musik & video di Mewarnai dan Menggambar |
 | `studio.html` | Studio menggambar (Ayo Menggambar!) |
