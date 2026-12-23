@@ -307,7 +307,10 @@
     $('rewardOverlay').hidden = true;
     if (name === 'counting') startCountingRound();
     if (name === 'reading') enterReading();
-    if (name === 'music') initMusic();
+    if (name === 'music') {
+      if (window.AyoMedia && window.AyoMedia.stop) window.AyoMedia.stop();
+      initMusic();
+    }
     if (name === 'coloring') initColoring();
     if (name === 'puzzle') initPuzzle();
     window.scrollTo(0, 0);

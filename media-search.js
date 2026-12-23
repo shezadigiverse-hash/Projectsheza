@@ -372,6 +372,77 @@
     return best;
   }
 
+  var dock = null;
+  var dockTitle = null;
+  var dockBody = null;
+
+  // Panel mini musik di bawah layar. Panel ini tetap ada walau pencarian ditutup.
+  function ensureDock() {
+    if (dock) return;
+    dock = document.createElement('div');
+    dock.className = 'media-dock';
+    dock.hidden = true;
+    dock.setAttribute('role', 'region');
+    dock.setAttribute('aria-label', 'Musik yang sedang diputar');
+
+    var head = document.createElement('div');
+    head.className = 'media-dock-head';
+    dockTitle = document.createElement('p');
+    dockTitle.className = 'media-dock-title';
+    var stop = document.createElement('button');
+    stop.type = 'button';
+    stop.className = 'media-dock-stop';
+    stop.textContent = '⏹ Hentikan';
+    stop.setAttribute('aria-label', 'Hentikan musik');
+    stop.addEventListener('click', function () {
+      stopDock();
+    });
+    head.appendChild(dockTitle);
+    head.appendChild(stop);
+
+    dockBody = document.createElement('div');
+    dockBody.className = 'media-dock-body';
+
+    dock.appendChild(head);
+    dock.appendChild(dockBody);
+    document.body.appendChild(dock);
+  }
+
+  function stopDock() {
+    if (!dock) return;
+    dockBody.innerHTML = '';
+    dockTitle.textContent = '';
+    dock.hidden = true;
+  }
+
+  function playMusicInDock(item, video) {
+    ensureDock();
+    dockBody.innerHTML = '';
+    dockTitle.textContent = item.title + (item.artist ? ' — ' + item.artist : '');
+    if (video) {
+      var frame = document.createElement('iframe');
+      frame.className = 'media-frame';
+      frame.src = YT_EMBED + video.id + '?autoplay=1&rel=0';
+      frame.title = video.title || item.title;
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      dockBody.appendChild(frame);
+    } else {
+      var audio = document.createElement('audio');
+      audio.controls = true;
+      audio.autoplay = true;
+      audio.preload = 'none';
+      audio.src = item.preview;
+      dockBody.appendChild(audio);
+      var playing = audio.play();
+      if (playing && playing.catch) playing.catch(function () {});
+    }
+    dock.hidden = false;
+  }
+
+  window.AyoMedia = { stop: stopDock };
+
   function initPanel(panel) {
     var input = panel.querySelector('.media-input');
     var tabsBox = panel.querySelector('.media-links');
@@ -460,6 +531,7 @@
     }
 
     function playVideo(item, button) {
+      stopDock();
       stopPlayback();
       var frame = document.createElement('iframe');
       frame.className = 'media-frame';
@@ -471,27 +543,6 @@
       player.appendChild(frame);
       player.hidden = false;
       button.classList.add('is-active');
-    }
-
-    function playMusic(item, button) {
-      stopPlayback();
-      var wrap = document.createElement('div');
-      wrap.className = 'media-audio';
-      var caption = document.createElement('p');
-      caption.className = 'media-audio-title';
-      caption.textContent = item.title + (item.artist ? ' — ' + item.artist : '');
-      var audio = document.createElement('audio');
-      audio.controls = true;
-      audio.autoplay = true;
-      audio.preload = 'none';
-      audio.src = item.preview;
-      wrap.appendChild(caption);
-      wrap.appendChild(audio);
-      player.appendChild(wrap);
-      player.hidden = false;
-      button.classList.add('is-active');
-      var playing = audio.play();
-      if (playing && playing.catch) playing.catch(function () {});
     }
 
     function findMusicVideo(item) {
@@ -524,7 +575,8 @@
       });
     }
 
-    // Lagu yang dipilih: putar videonya kalau ada. Kalau tidak ada, putar cuplikan lagu.
+    // Lagu yang dipilih diputar di panel mini. Kalau lagunya punya video, videonya
+    // yang diputar. Panel mini tetap berbunyi walau pencarian ditutup.
     function chooseMusic(item, button) {
       stopPlayback();
       var myPlay = playSeq;
@@ -532,11 +584,8 @@
       showMsg('loading');
       findMusicVideo(item).then(function (video) {
         if (myPlay !== playSeq) return;
-        if (video) {
-          playVideo(video, button);
-        } else {
-          playMusic(item, button);
-        }
+        hideMsg();
+        playMusicInDock(item, video);
       });
     }
 

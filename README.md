@@ -33,7 +33,8 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada beberapa permainan belajar:
 - Ada di halaman **Mewarnai** (di bawah tombol Simpan Gambar) dan di studio **Menggambar** (tombol **🎵 Cari Musik** di bilah atas).
 - Anak mengetik judul lagu atau video, lalu memilih sumber **🎬 Video** atau **🎵 Musik**. Semua hasil muncul dan diputar di halaman itu juga. Tidak ada tab baru.
 - Tab **Video** mencari video YouTube dari seluruh dunia (sampai 40 pilihan). Klik satu hasil untuk memutar video di panel.
-- Tab **Musik** mencari lagu dari katalog musik dunia (Deezer + iTunes, sampai 30 pilihan). Klik satu hasil: kalau lagunya punya video, videonya diputar di panel. Kalau tidak ada video, cuplikan lagu 30 detik yang diputar.
+- Tab **Musik** mencari lagu dari katalog musik dunia (Deezer + iTunes, sampai 30 pilihan). Klik satu hasil: kalau lagunya punya video, videonya diputar. Kalau tidak ada video, cuplikan lagu 30 detik yang diputar.
+- Lagu yang diputar muncul di panel mini **Musik yang sedang diputar** di bawah layar. Musik tetap berbunyi saat pencarian ditutup, saat tab sumber diganti, atau saat kembali ke menu. Tombol **⏹ Hentikan** menghentikan musik. Memutar video dari tab **Video** juga menghentikan musik.
 - Google, Spotify, dan TikTok tidak mengizinkan hasilnya ditampilkan di dalam situs lain tanpa kunci API, jadi ketiganya tidak dipakai di panel ini.
 
 ### 🎨 Mewarnai
