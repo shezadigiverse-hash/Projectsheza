@@ -1,21 +1,45 @@
-# Proyek Sheza — Ayo Menggambar!
+# Ayo Belajar & Bermain — Game PAUD
 
-Game menggambar untuk anak PAUD. Aplikasi web statis: HTML, CSS, dan JavaScript murni, tanpa build.
+Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **Berhitung**, **Membaca**, dan **Mewarnai**. Ada juga studio menggambar bebas. Aplikasi ini web statis: HTML, CSS, dan JavaScript murni, tanpa build.
 
 ## Fitur
 
+### Menu utama
+- Empat kartu mode: Berhitung, Membaca, Mewarnai, dan Menggambar.
+- Bintang terkumpul (⭐) tersimpan di browser. Setiap jawaban benar mendapat 1 bintang.
+- Tombol 🏠 untuk kembali ke menu.
+
+### 🔢 Berhitung
+- 8 soal per babak. Anak menghitung benda (buah, hewan, balon, dan lain-lain) lalu memilih angka yang benar dari 3 pilihan.
+- Soal awal memakai angka 1–5, lalu naik ke 1–10.
+- Pertanyaan dibacakan dengan suara Bahasa Indonesia. Tombol 🔊 mengulang pertanyaan.
+- Jawaban salah bisa dicoba lagi. Jawaban benar berbunyi dan mendapat bintang.
+
+### 📖 Membaca
+- 8 soal per babak dengan dua jenis soal bergantian:
+  - **Kata**: lihat gambar, lalu pilih kata yang cocok.
+  - **Huruf awal**: lihat gambar dan kata yang huruf depannya kosong, lalu pilih huruf yang benar.
+- Tombol 🔊 membacakan kata dengan suara Bahasa Indonesia.
+
+### 🎨 Mewarnai
+- 4 gambar siap warna: Bunga, Ikan, Rumah, dan Kupu-kupu.
+- Pilih warna dari 12 pilihan, lalu sentuh bagian gambar untuk mengisinya.
+- Tombol **Hapus Warna** mengembalikan gambar ke putih.
+- Tombol **Simpan Gambar** mengunduh hasil warna sebagai PNG.
+
+### 🖍️ Studio Menggambar
 - Kanvas gambar untuk mouse, jari, atau stylus.
-- Panel warna: Hue, Saturasi, Value, dan campuran dua warna.
-- Panel kuas di sebelah kiri berisi 12 jenis kuas: Bulat, Halus, Kasar, Krayon, Minyak, Cat Air, Tekstur, Semprot, Neon, Kaligrafi, Piksel, dan Kilau.
-- Ukuran kuas bisa diatur bebas dengan slider 1–120 di bagian bawah panel kuas.
-- Penghapus.
-- Tombol **Batal** dan **Ulangi** untuk membatalkan atau mengulang langkah. Juga bisa dengan Ctrl+Z dan Ctrl+Y.
-- **Mode Tantangan**: 12 tantangan menggambar, timer 2 menit, dan bintang 1–3 sesuai kecepatan. Bintang terkumpul tersimpan di browser.
-- Tombol **Hapus** untuk membersihkan kanvas.
-- Tombol **Simpan** untuk menyimpan gambar ke galeri (tersimpan di browser).
-- Tombol **Galeri** untuk melihat gambar tersimpan, membukanya lagi untuk diubah (**Ubah**), mengunduhnya sebagai PNG (**Unduh**), atau menghapusnya (**🗑️**).
-- Tombol **Baru** untuk mulai kanvas kosong.
-- Tombol **Warna** untuk membuka panel warna (Hue, Saturasi, Value, dan proporsi warna campuran).
+- 12 jenis kuas (Bulat, Halus, Kasar, Krayon, Minyak, Cat Air, Tekstur, Semprot, Neon, Kaligrafi, Piksel, Kilau), penghapus, ukuran kuas 1–120, panel warna HSV, dan campur dua warna.
+- Batal/Ulangi, simpan ke galeri, unduh PNG, dan mode Tantangan dengan timer serta bintang.
+
+## Struktur file
+
+| File | Isi |
+| --- | --- |
+| `index.html` | Menu utama dan tiga permainan belajar |
+| `paud.css`, `paud.js` | Tampilan dan logika Berhitung, Membaca, Mewarnai |
+| `studio.html` | Studio menggambar (Ayo Menggambar!) |
+| `style.css`, `app.js` | Tampilan dan logika studio menggambar |
 
 ## Jalankan di komputer
 

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Ayo Menggambar! — Studio Gambar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🖌️</span>
+        <div class="brand-text">
+          <h1>Ayo Menggambar!</h1>
+          <span class="brand-sub">Studio Gambar</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <a href="index.html" class="btn btn-ghost" title="Kembali ke menu utama" style="text-decoration: none">
+          <span aria-hidden="true">🏠</span><span>Menu</span>
+        </a>
+        <button type="button" id="btnGallery" class="btn btn-ghost" title="Buka galeri gambar">
+          <span aria-hidden="true">🖼️</span><span>Galeri</span>
+        </button>
+        <button type="button" id="btnChallenge" class="btn btn-ghost" title="Main tantangan menggambar">
+          <span aria-hidden="true">⭐</span><span>Tantangan</span>
+          <span class="star-badge" id="starCount" title="Bintang terkumpul">0</span>
+        </button>
+        <button type="button" id="btnUndo" class="btn btn-ghost" title="Batalkan langkah terakhir">
+          <span aria-hidden="true">↩️</span><span>Batal</span>
+        </button>
+        <button type="button" id="btnRedo" class="btn btn-ghost" title="Ulangi langkah yang dibatalkan">
+          <span aria-hidden="true">↪️</span><span>Ulangi</span>
+        </button>
+        <button type="button" id="btnClear" class="btn btn-ghost" title="Hapus semua gambar">
+          <span aria-hidden="true">🧽</span><span>Hapus</span>
+        </button>
+        <button type="button" id="btnNew" class="btn btn-ghost" title="Mulai kanvas baru">
+          <span aria-hidden="true">➕</span><span>Baru</span>
+        </button>
+        <button type="button" id="btnSave" class="btn btn-primary" title="Simpan gambar ke galeri">
+          <span aria-hidden="true">💾</span><span>Simpan</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="tool-rail" role="toolbar" aria-label="Alat menggambar">
+        <div class="rail-group">
+          <span class="rail-label">Alat</span>
+          <button type="button" id="toolBrush" class="tool active" title="Kuas" aria-label="Kuas">
+            <span class="tool-icon" aria-hidden="true">🖍️</span>
+            <span class="tool-name">Kuas</span>
+          </button>
+          <button type="button" id="toolEraser" class="tool" title="Penghapus" aria-label="Penghapus">
+            <span class="tool-icon" aria-hidden="true">🧽</span>
+            <span class="tool-name">Hapus</span>
+          </button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="rail-group">
+          <span class="rail-label">Warna</span>
+          <button type="button" id="btnPicker" class="tool color-tool" title="Buka panel warna" aria-label="Buka panel warna">
+            <span class="color-dot" id="colorChip" aria-hidden="true"></span>
+            <span class="tool-name">Pilih</span>
+          </button>
+        </div>
+      </aside>
+
+      <aside class="brush-panel" id="brushPanel" role="toolbar" aria-label="Jenis kuas dan ukuran">
+        <div class="brush-panel-head">
+          <span class="brush-panel-title">Kuas</span>
+          <span class="brush-panel-sub">12 jenis</span>
+        </div>
+        <div class="brush-list" id="brushList"></div>
+        <div class="size-control">
+          <div class="size-head">
+            <label class="size-label" for="sizeRange">Ukuran</label>
+            <output class="size-value" id="sizeValue" for="sizeRange">16</output>
+          </div>
+          <input type="range" id="sizeRange" class="slider size-slider" min="1" max="120" step="1" value="16" aria-label="Ukuran kuas">
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="challenge-bar" id="challengeBar" hidden>
+          <div class="challenge-info">
+            <span class="challenge-emoji" id="challengeEmoji" aria-hidden="true">🐱</span>
+            <div>
+              <strong id="challengeTitle">Gambar Kucing</strong>
+              <span class="challenge-hint" id="challengeHint">Buat kucing lucu.</span>
+            </div>
+          </div>
+          <div class="challenge-timer" id="challengeTimer" role="timer" aria-label="Sisa waktu">02:00</div>
+          <div class="challenge-actions">
+            <button type="button" id="btnChallengeDone" class="btn btn-primary" title="Selesaikan tantangan">
+              <span aria-hidden="true">✅</span><span>Selesai</span>
+            </button>
+            <button type="button" id="btnChallengeQuit" class="btn btn-ghost" title="Keluar dari tantangan">
+              <span aria-hidden="true">✕</span><span>Keluar</span>
+            </button>
+          </div>
+        </div>
+        <div class="board" id="board">
+          <canvas id="canvas" aria-label="Kanvas menggambar"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="picker-overlay" id="pickerOverlay" hidden>
+    <section class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+      <header class="picker-head">
+        <h2 id="pickerTitle">🎨 Panel Warna</h2>
+        <button type="button" id="btnPickerClose" class="picker-close" aria-label="Tutup panel warna">✕</button>
+      </header>
+
+      <div class="picker-body">
+        <div class="preview-row">
+          <span class="preview-swatch" id="pickerPreview"></span>
+          <div>
+            <div class="preview-label">Warna aktif</div>
+            <div class="preview-hex" id="pickerHex">#E53935</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="hue">Warna dasar (Hue) <b id="hueVal">0°</b></label>
+          <input type="range" id="hue" min="0" max="360" step="1" value="0" class="slider slider-hue">
+        </div>
+
+        <div class="field">
+          <label for="sat">Kepekatan (Saturasi) <b id="satVal">100%</b></label>
+          <input type="range" id="sat" min="0" max="100" step="1" value="100" class="slider">
+        </div>
+
+        <div class="field">
+          <label for="val">Kecerahan (Value) <b id="valVal">90%</b></label>
+          <input type="range" id="val" min="0" max="100" step="1" value="90" class="slider">
+        </div>
+
+        <div class="mix">
+          <h3>Proporsi Warna Campuran</h3>
+
+          <div class="mix-row">
+            <div class="mix-col">
+              <span class="mix-label">Warna A</span>
+              <span class="mix-swatch" id="mixA"></span>
+            </div>
+            <span class="mix-sign" aria-hidden="true">+</span>
+            <div class="mix-col">
+              <span class="mix-label">Warna B</span>
+              <span class="mix-swatch" id="mixB"></span>
+            </div>
+            <span class="mix-sign" aria-hidden="true">=</span>
+            <div class="mix-col">
+              <span class="mix-label">Hasil</span>
+              <span class="mix-swatch" id="mixResult"></span>
+            </div>
+          </div>
+
+          <div class="mix-b-options" id="mixBOptions" role="group" aria-label="Pilih warna B"></div>
+
+          <div class="field">
+            <label for="ratio">Proporsi <b id="ratioVal">A 50% : B 50%</b></label>
+            <input type="range" id="ratio" min="0" max="100" step="5" value="50" class="slider">
+          </div>
+
+          <button type="button" id="btnApplyMix" class="btn btn-primary mix-apply">Campur &amp; Pakai</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="picker-overlay gallery-overlay" id="galleryOverlay" hidden>
+    <section class="picker gallery" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+      <header class="picker-head">
+        <h2 id="galleryTitle">🖼️ Galeri Gambar</h2>
+        <button type="button" id="btnGalleryClose" class="picker-close" aria-label="Tutup galeri">✕</button>
+      </header>
+      <p class="gallery-empty" id="galleryEmpty">Belum ada gambar. Gambar dulu, lalu tekan Simpan.</p>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+  </div>
+
+  <div class="picker-overlay" id="challengeOverlay" hidden>
+    <section class="picker challenge-panel" role="dialog" aria-modal="true" aria-labelledby="challengePanelTitle">
+      <header class="picker-head">
+        <h2 id="challengePanelTitle">⭐ Tantangan Menggambar</h2>
+        <button type="button" id="btnChallengeClose" class="picker-close" aria-label="Tutup tantangan">✕</button>
+      </header>
+      <p class="challenge-intro">Pilih tantangan. Gambar di kanvas sebelum waktu habis. Makin cepat selesai, makin banyak bintang!</p>
+      <div class="challenge-grid" id="challengeGrid"></div>
+    </section>
+  </div>
+
+  <div class="picker-overlay" id="rewardOverlay" hidden>
+    <section class="picker reward-panel" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
+      <div class="reward-stars" id="rewardStars" aria-hidden="true">⭐⭐⭐</div>
+      <h2 id="rewardTitle">Hebat!</h2>
+      <p class="reward-text" id="rewardText">Kamu dapat 3 bintang.</p>
+      <div class="reward-actions">
+        <button type="button" id="btnRewardSave" class="btn btn-primary">💾 Simpan ke Galeri</button>
+        <button type="button" id="btnRewardAgain" class="btn btn-ghost">🎯 Tantangan Lain</button>
+        <button type="button" id="btnRewardClose" class="btn btn-ghost">🖌️ Lanjut Menggambar</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,640 @@
+(() => {
+  'use strict';
+
+  /* ---------- Pembantu ---------- */
+
+  const $ = (id) => document.getElementById(id);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+  const shuffle = (list) => {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  };
+
+  /* ---------- Bintang ---------- */
+
+  const STARS_KEY = 'ayoBelajar.stars.v1';
+  let stars = loadStars();
+
+  function loadStars() {
+    try {
+      const value = Number(localStorage.getItem(STARS_KEY));
+      return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function addStars(count) {
+    stars += count;
+    try {
+      localStorage.setItem(STARS_KEY, String(stars));
+    } catch (_) {
+      /* abaikan */
+    }
+    $('starTotal').textContent = String(stars);
+  }
+
+  $('starTotal').textContent = String(stars);
+
+  /* ---------- Efek suara ---------- */
+
+  let audioCtx = null;
+
+  function ensureAudio() {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx && AudioCtor) {
+      try {
+        audioCtx = new AudioCtor();
+      } catch (_) {
+        audioCtx = null;
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function tone(freq, delay, duration, type, volume) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const start = audioCtx.currentTime + delay;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume || 0.16, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.start(start);
+    osc.stop(start + duration + 0.03);
+  }
+
+  function soundTap() {
+    ensureAudio();
+    tone(520, 0, 0.07, 'sine', 0.08);
+  }
+
+  function soundCorrect() {
+    ensureAudio();
+    tone(660, 0, 0.12, 'sine', 0.16);
+    tone(880, 0.1, 0.16, 'sine', 0.16);
+    tone(1320, 0.2, 0.24, 'sine', 0.12);
+  }
+
+  function soundWrong() {
+    ensureAudio();
+    tone(240, 0, 0.18, 'triangle', 0.12);
+    tone(180, 0.14, 0.24, 'triangle', 0.12);
+  }
+
+  function soundWin() {
+    ensureAudio();
+    [523, 659, 784, 1047].forEach((freq, index) => {
+      tone(freq, index * 0.12, 0.22, 'sine', 0.15);
+    });
+  }
+
+  document.addEventListener('pointerdown', ensureAudio, { once: true });
+
+  /* ---------- Suara bicara (Text-to-Speech) ---------- */
+
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      utterance.rate = 0.85;
+      utterance.pitch = 1.15;
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find((item) => /^id/i.test(item.lang));
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+    } catch (_) {
+      /* abaikan */
+    }
+  }
+
+  function stopSpeech() {
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {
+        /* abaikan */
+      }
+    }
+  }
+
+  /* ---------- Navigasi layar ---------- */
+
+  const SCREENS = {
+    home: $('screenHome'),
+    counting: $('screenCounting'),
+    reading: $('screenReading'),
+    coloring: $('screenColoring')
+  };
+
+  let currentScreen = 'home';
+  let pendingTimer = null;
+
+  function schedule(fn, delay) {
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      fn();
+    }, delay);
+  }
+
+  function showScreen(name) {
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    if (name !== currentScreen) stopSpeech();
+    currentScreen = name;
+    Object.keys(SCREENS).forEach((key) => {
+      SCREENS[key].hidden = key !== name;
+    });
+    $('btnHome').hidden = name === 'home';
+    $('rewardOverlay').hidden = true;
+    if (name === 'counting') startCountingRound();
+    if (name === 'reading') startReadingRound();
+    if (name === 'coloring') initColoring();
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('.mode-card[data-target]').forEach((card) => {
+    card.addEventListener('click', () => {
+      soundTap();
+      showScreen(card.dataset.target);
+    });
+  });
+  document.querySelectorAll('a.mode-card').forEach((card) => {
+    card.addEventListener('click', soundTap);
+  });
+  $('btnHome').addEventListener('click', () => showScreen('home'));
+  $('brandHome').addEventListener('click', () => showScreen('home'));
+
+  /* ---------- Game 1: Berhitung ---------- */
+
+  const COUNT_ITEMS = [
+    { emoji: '🍎', name: 'apel' },
+    { emoji: '🍌', name: 'pisang' },
+    { emoji: '🐤', name: 'anak ayam' },
+    { emoji: '⭐', name: 'bintang' },
+    { emoji: '🎈', name: 'balon' },
+    { emoji: '🍓', name: 'stroberi' },
+    { emoji: '🚗', name: 'mobil' },
+    { emoji: '🐟', name: 'ikan' },
+    { emoji: '🌸', name: 'bunga' },
+    { emoji: '🧁', name: 'kue' },
+    { emoji: '🐝', name: 'lebah' },
+    { emoji: '🍪', name: 'biskuit' }
+  ];
+  const NUMBER_WORDS = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'];
+  const COUNT_ROUND = 8;
+
+  let countIndex = 0;
+  let countCorrect = 0;
+  let countLocked = false;
+  let countTarget = 0;
+  let countPhrase = '';
+
+  function startCountingRound() {
+    countIndex = 0;
+    countCorrect = 0;
+    nextCountQuestion();
+  }
+
+  function nextCountQuestion() {
+    if (countIndex >= COUNT_ROUND) {
+      finishRound('Berhitung', countCorrect, COUNT_ROUND, startCountingRound);
+      return;
+    }
+    countIndex += 1;
+    countLocked = false;
+    $('countProgress').textContent = 'Soal ' + countIndex + ' dari ' + COUNT_ROUND;
+    $('countFeedback').textContent = '';
+
+    const item = pick(COUNT_ITEMS);
+    const maxNumber = countIndex <= 3 ? 5 : 10;
+    const target = randomInt(1, maxNumber);
+    countTarget = target;
+    countPhrase = 'Ada berapa ' + item.name + '?';
+
+    $('countQuestion').textContent = countPhrase;
+    $('countSpeak').onclick = () => speak(countPhrase);
+
+    const grid = $('countObjects');
+    grid.innerHTML = '';
+    for (let i = 0; i < target; i += 1) {
+      const span = document.createElement('span');
+      span.className = 'count-emoji';
+      span.textContent = item.emoji;
+      span.style.animationDelay = (i * 45) + 'ms';
+      grid.appendChild(span);
+    }
+
+    const choices = new Set([target]);
+    let guard = 0;
+    while (choices.size < 3 && guard < 100) {
+      guard += 1;
+      const candidate = target + randomInt(-2, 2);
+      if (candidate >= 1 && candidate <= 10 && !choices.has(candidate)) choices.add(candidate);
+    }
+
+    const box = $('countOptions');
+    box.innerHTML = '';
+    shuffle([...choices]).forEach((number) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'option-btn';
+      button.textContent = String(number);
+      button.setAttribute('aria-label', 'Angka ' + number);
+      button.addEventListener('click', () => answerCount(button, number, item));
+      box.appendChild(button);
+    });
+
+    speak(countPhrase);
+  }
+
+  function answerCount(button, number, item) {
+    if (countLocked) return;
+    if (number === countTarget) {
+      countLocked = true;
+      button.classList.add('correct');
+      countCorrect += 1;
+      addStars(1);
+      soundCorrect();
+      $('countFeedback').textContent = 'Benar! ' + number + ' ' + item.name + ' sama dengan ' + NUMBER_WORDS[number] + '. 🎉';
+      speak('Benar! ' + NUMBER_WORDS[number]);
+      schedule(nextCountQuestion, 1500);
+    } else {
+      button.classList.add('wrong');
+      soundWrong();
+      $('countFeedback').textContent = 'Belum tepat. Ayo hitung lagi dengan teliti!';
+      setTimeout(() => button.classList.remove('wrong'), 450);
+    }
+  }
+
+  /* ---------- Game 2: Membaca ---------- */
+
+  const WORDS = [
+    { emoji: '🍎', word: 'apel' },
+    { emoji: '🍌', word: 'pisang' },
+    { emoji: '🐱', word: 'kucing' },
+    { emoji: '🐶', word: 'anjing' },
+    { emoji: '🏠', word: 'rumah' },
+    { emoji: '🌸', word: 'bunga' },
+    { emoji: '🐟', word: 'ikan' },
+    { emoji: '🚗', word: 'mobil' },
+    { emoji: '☀️', word: 'matahari' },
+    { emoji: '🦋', word: 'kupu-kupu' },
+    { emoji: '🐦', word: 'burung' },
+    { emoji: '⚽', word: 'bola' },
+    { emoji: '🐘', word: 'gajah' },
+    { emoji: '🍉', word: 'semangka' },
+    { emoji: '🥛', word: 'susu' },
+    { emoji: '🌳', word: 'pohon' },
+    { emoji: '🚂', word: 'kereta' },
+    { emoji: '🐔', word: 'ayam' },
+    { emoji: '🍚', word: 'nasi' },
+    { emoji: '🥚', word: 'telur' },
+    { emoji: '📚', word: 'buku' },
+    { emoji: '🐰', word: 'kelinci' },
+    { emoji: '🌟', word: 'bintang' },
+    { emoji: '🚲', word: 'sepeda' }
+  ];
+  const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const READ_ROUND = 8;
+
+  let readIndex = 0;
+  let readCorrect = 0;
+  let readLocked = false;
+  let readType = 'kata';
+  let readAnswer = '';
+  let readItem = null;
+
+  function startReadingRound() {
+    readIndex = 0;
+    readCorrect = 0;
+    nextReadQuestion();
+  }
+
+  function nextReadQuestion() {
+    if (readIndex >= READ_ROUND) {
+      finishRound('Membaca', readCorrect, READ_ROUND, startReadingRound);
+      return;
+    }
+    readIndex += 1;
+    readLocked = false;
+    $('readProgress').textContent = 'Soal ' + readIndex + ' dari ' + READ_ROUND;
+    $('readFeedback').textContent = '';
+
+    readType = readIndex % 2 === 1 ? 'kata' : 'awal';
+    readItem = pick(WORDS);
+    const box = $('readOptions');
+    box.innerHTML = '';
+    const visual = $('readVisual');
+
+    if (readType === 'kata') {
+      readAnswer = readItem.word;
+      $('readPrompt').textContent = 'Kata apa yang cocok dengan gambar ini?';
+      visual.innerHTML = '<span class="read-emoji">' + readItem.emoji + '</span>';
+      $('readSpeak').onclick = () => speak(readItem.word);
+      const others = shuffle(WORDS.filter((entry) => entry.word !== readItem.word)).slice(0, 2);
+      shuffle([readItem.word].concat(others.map((entry) => entry.word))).forEach((word) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'option-btn option-word';
+        button.textContent = word;
+        button.setAttribute('aria-label', 'Kata ' + word);
+        button.addEventListener('click', () => answerRead(button, word));
+        box.appendChild(button);
+      });
+      speak(readItem.word);
+    } else {
+      const letter = readItem.word.charAt(0).toUpperCase();
+      readAnswer = letter;
+      $('readPrompt').textContent = 'Huruf awal kata ini apa?';
+      visual.innerHTML = '<span class="read-emoji">' + readItem.emoji + '</span>' +
+        '<div class="read-word"><span class="letter-blank">?</span><span>' + readItem.word.slice(1) + '</span></div>';
+      $('readSpeak').onclick = () => speak(readItem.word);
+      const others = shuffle(ALPHABET.filter((entry) => entry !== letter)).slice(0, 2);
+      shuffle([letter].concat(others)).forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'option-btn option-letter';
+        button.textContent = option;
+        button.setAttribute('aria-label', 'Huruf ' + option);
+        button.addEventListener('click', () => answerRead(button, option));
+        box.appendChild(button);
+      });
+      speak(readItem.word);
+    }
+  }
+
+  function answerRead(button, answer) {
+    if (readLocked) return;
+    if (answer === readAnswer) {
+      readLocked = true;
+      button.classList.add('correct');
+      readCorrect += 1;
+      addStars(1);
+      soundCorrect();
+      if (readType === 'kata') {
+        $('readFeedback').textContent = 'Benar! Ini ' + readItem.word + '. 🎉';
+      } else {
+        $('readFeedback').textContent = 'Benar! ' + readAnswer + ' untuk ' + readItem.word + '. 🎉';
+        $('readVisual').innerHTML = '<span class="read-emoji">' + readItem.emoji + '</span>' +
+          '<div class="read-word"><span class="letter-full">' + readAnswer + '</span><span>' + readItem.word.slice(1) + '</span></div>';
+      }
+      speak('Benar! ' + readItem.word);
+      schedule(nextReadQuestion, 1700);
+    } else {
+      button.classList.add('wrong');
+      soundWrong();
+      $('readFeedback').textContent = 'Belum tepat. Dengar lagi, lalu coba lagi!';
+      setTimeout(() => button.classList.remove('wrong'), 450);
+    }
+  }
+
+  /* ---------- Game 3: Mewarnai ---------- */
+
+  const SHAPE = 'fill="#ffffff" stroke="#2b3242" stroke-width="4" stroke-linejoin="round"';
+  const OUTLINE = 'fill="none" stroke="#2b3242" stroke-width="4" stroke-linecap="round" pointer-events="none"';
+
+  const COLOR_PAGES = [
+    {
+      id: 'bunga',
+      name: 'Bunga',
+      icon: '🌸',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="color-svg" role="img" aria-label="Gambar bunga untuk diwarnai">' +
+        '<circle data-region cx="345" cy="55" r="30" ' + SHAPE + '/>' +
+        '<rect data-region x="193" y="190" width="14" height="120" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="158" cy="238" rx="38" ry="16" transform="rotate(-30 158 238)" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="242" cy="252" rx="38" ry="16" transform="rotate(30 242 252)" ' + SHAPE + '/>' +
+        '<circle data-region cx="255" cy="130" r="40" ' + SHAPE + '/>' +
+        '<circle data-region cx="227.5" cy="177.6" r="40" ' + SHAPE + '/>' +
+        '<circle data-region cx="172.5" cy="177.6" r="40" ' + SHAPE + '/>' +
+        '<circle data-region cx="145" cy="130" r="40" ' + SHAPE + '/>' +
+        '<circle data-region cx="172.5" cy="82.4" r="40" ' + SHAPE + '/>' +
+        '<circle data-region cx="227.5" cy="82.4" r="40" ' + SHAPE + '/>' +
+        '<circle data-region cx="200" cy="130" r="32" ' + SHAPE + '/>' +
+        '<polygon data-region points="150,300 250,300 235,375 165,375" ' + SHAPE + '/>' +
+        '<rect data-region x="140" y="282" width="120" height="26" rx="10" ' + SHAPE + '/>' +
+        '</svg>'
+    },
+    {
+      id: 'ikan',
+      name: 'Ikan',
+      icon: '🐟',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="color-svg" role="img" aria-label="Gambar ikan untuk diwarnai">' +
+        '<circle data-region cx="88" cy="82" r="14" ' + SHAPE + '/>' +
+        '<circle data-region cx="122" cy="52" r="10" ' + SHAPE + '/>' +
+        '<circle data-region cx="64" cy="48" r="7" ' + SHAPE + '/>' +
+        '<polygon data-region points="285,200 365,140 348,200 365,260" ' + SHAPE + '/>' +
+        '<path data-region d="M 160 140 Q 200 82 245 140 Z" ' + SHAPE + '/>' +
+        '<path data-region d="M 175 255 Q 200 302 230 255 Z" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="190" cy="200" rx="115" ry="75" ' + SHAPE + '/>' +
+        '<circle data-region cx="148" cy="180" r="18" ' + SHAPE + '/>' +
+        '<circle data-region cx="212" cy="222" r="14" ' + SHAPE + '/>' +
+        '<circle cx="240" cy="176" r="15" fill="#37474f" pointer-events="none"/>' +
+        '<circle cx="245" cy="171" r="5" fill="#ffffff" pointer-events="none"/>' +
+        '</svg>'
+    },
+    {
+      id: 'rumah',
+      name: 'Rumah',
+      icon: '🏠',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="color-svg" role="img" aria-label="Gambar rumah untuk diwarnai">' +
+        '<ellipse data-region cx="78" cy="64" rx="42" ry="24" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="114" cy="78" rx="30" ry="18" ' + SHAPE + '/>' +
+        '<circle data-region cx="340" cy="62" r="32" ' + SHAPE + '/>' +
+        '<rect data-region x="0" y="332" width="400" height="68" ' + SHAPE + '/>' +
+        '<rect data-region x="100" y="196" width="200" height="140" ' + SHAPE + '/>' +
+        '<rect data-region x="252" y="112" width="30" height="60" ' + SHAPE + '/>' +
+        '<polygon data-region points="58,200 200,90 342,200" ' + SHAPE + '/>' +
+        '<rect data-region x="168" y="262" width="64" height="74" rx="6" ' + SHAPE + '/>' +
+        '<circle cx="218" cy="300" r="6" fill="#37474f" pointer-events="none"/>' +
+        '<rect data-region x="122" y="220" width="46" height="46" rx="4" ' + SHAPE + '/>' +
+        '<rect data-region x="232" y="220" width="46" height="46" rx="4" ' + SHAPE + '/>' +
+        '<path d="M 145 220 V 266 M 122 243 H 168 M 255 220 V 266 M 232 243 H 278" ' + OUTLINE + '/>' +
+        '</svg>'
+    },
+    {
+      id: 'kupu',
+      name: 'Kupu-kupu',
+      icon: '🦋',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="color-svg" role="img" aria-label="Gambar kupu-kupu untuk diwarnai">' +
+        '<path d="M 195 96 Q 170 54 148 58 M 205 96 Q 230 54 252 58" ' + OUTLINE + '/>' +
+        '<ellipse data-region cx="130" cy="150" rx="68" ry="52" transform="rotate(-28 130 150)" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="270" cy="150" rx="68" ry="52" transform="rotate(28 270 150)" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="148" cy="264" rx="48" ry="40" transform="rotate(22 148 264)" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="252" cy="264" rx="48" ry="40" transform="rotate(-22 252 264)" ' + SHAPE + '/>' +
+        '<circle data-region cx="122" cy="146" r="16" ' + SHAPE + '/>' +
+        '<circle data-region cx="278" cy="146" r="16" ' + SHAPE + '/>' +
+        '<circle data-region cx="150" cy="266" r="11" ' + SHAPE + '/>' +
+        '<circle data-region cx="250" cy="266" r="11" ' + SHAPE + '/>' +
+        '<ellipse data-region cx="200" cy="208" rx="16" ry="92" ' + SHAPE + '/>' +
+        '<circle data-region cx="200" cy="112" r="22" ' + SHAPE + '/>' +
+        '<circle cx="192" cy="110" r="4" fill="#37474f" pointer-events="none"/>' +
+        '<circle cx="208" cy="110" r="4" fill="#37474f" pointer-events="none"/>' +
+        '</svg>'
+    }
+  ];
+
+  const PALETTE = [
+    { name: 'Merah', hex: '#e53935' },
+    { name: 'Jingga', hex: '#fb8c00' },
+    { name: 'Kuning', hex: '#fdd835' },
+    { name: 'Hijau', hex: '#43a047' },
+    { name: 'Biru', hex: '#1e88e5' },
+    { name: 'Ungu', hex: '#8e24aa' },
+    { name: 'Pink', hex: '#ec407a' },
+    { name: 'Coklat', hex: '#8d6e63' },
+    { name: 'Toska', hex: '#00acc1' },
+    { name: 'Hijau muda', hex: '#9ccc65' },
+    { name: 'Hitam', hex: '#37474f' },
+    { name: 'Putih', hex: '#ffffff' }
+  ];
+
+  let paintColor = PALETTE[0].hex;
+  let colorPageIndex = 0;
+  let coloringReady = false;
+
+  function initColoring() {
+    if (coloringReady) return;
+    coloringReady = true;
+    renderColorPages();
+    renderPalette();
+    renderColoringPage();
+  }
+
+  function renderColorPages() {
+    const box = $('colorPages');
+    box.innerHTML = '';
+    COLOR_PAGES.forEach((page, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'page-chip' + (index === colorPageIndex ? ' active' : '');
+      button.textContent = page.icon + ' ' + page.name;
+      button.setAttribute('aria-pressed', index === colorPageIndex ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        if (index === colorPageIndex) return;
+        colorPageIndex = index;
+        soundTap();
+        renderColorPages();
+        renderColoringPage();
+      });
+      box.appendChild(button);
+    });
+  }
+
+  function renderPalette() {
+    const box = $('colorPalette');
+    box.innerHTML = '';
+    PALETTE.forEach((color) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'swatch' + (color.hex === paintColor ? ' active' : '');
+      button.style.background = color.hex;
+      button.title = color.name;
+      button.setAttribute('aria-label', 'Warna ' + color.name);
+      button.setAttribute('aria-pressed', color.hex === paintColor ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        paintColor = color.hex;
+        soundTap();
+        renderPalette();
+      });
+      box.appendChild(button);
+    });
+  }
+
+  function renderColoringPage() {
+    $('colorStage').innerHTML = COLOR_PAGES[colorPageIndex].svg;
+  }
+
+  $('colorStage').addEventListener('click', (event) => {
+    const region = event.target.closest('[data-region]');
+    if (!region) return;
+    region.setAttribute('fill', paintColor);
+    soundTap();
+  });
+
+  $('colorReset').addEventListener('click', () => {
+    soundTap();
+    renderColoringPage();
+  });
+
+  $('colorSave').addEventListener('click', () => {
+    soundTap();
+    saveColoring();
+  });
+
+  function saveColoring() {
+    const page = COLOR_PAGES[colorPageIndex];
+    const liveSvg = $('colorStage').querySelector('svg');
+    if (!liveSvg) return;
+    // Salin SVG dari layar supaya warna yang sudah dipilih ikut tersimpan.
+    const clone = liveSvg.cloneNode(true);
+    clone.setAttribute('width', '800');
+    clone.setAttribute('height', '800');
+    clone.removeAttribute('class');
+    const svgText = new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 800;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 800, 800);
+      context.drawImage(image, 0, 0, 800, 800);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((png) => {
+        if (!png) return;
+        const link = document.createElement('a');
+        const pngUrl = URL.createObjectURL(png);
+        link.href = pngUrl;
+        link.download = 'mewarnai-' + page.id + '.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+      }, 'image/png');
+    };
+    image.onerror = () => URL.revokeObjectURL(url);
+    image.src = url;
+  }
+
+  /* ---------- Hadiah akhir babak ---------- */
+
+  function finishRound(title, correct, total, again) {
+    const ratio = total > 0 ? correct / total : 0;
+    const starCount = Math.max(1, Math.round(ratio * 3));
+    $('rewardTitle').textContent = correct === total ? 'Sempurna! 🎉' : ratio >= 0.6 ? 'Hebat!' : 'Bagus!';
+    $('rewardStars').textContent = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
+    $('rewardText').textContent = 'Kamu menjawab ' + correct + ' dari ' + total + ' soal dengan benar di permainan ' + title + '.';
+    $('rewardAgain').onclick = () => {
+      $('rewardOverlay').hidden = true;
+      soundTap();
+      again();
+    };
+    $('rewardHome').onclick = () => {
+      soundTap();
+      showScreen('home');
+    };
+    $('rewardOverlay').hidden = false;
+    soundWin();
+    speak(correct === total ? 'Sempurna! Kamu hebat!' : 'Hebat! Kamu menjawab ' + correct + ' soal dengan benar.');
+  }
+})();
