@@ -111,11 +111,13 @@
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'id-ID';
+      const speech = langInfo().speech;
+      utterance.lang = speech;
       utterance.rate = 0.85;
       utterance.pitch = 1.15;
       const voices = window.speechSynthesis.getVoices();
-      const voice = voices.find((item) => /^id/i.test(item.lang));
+      const prefix = speech.split('-')[0].toLowerCase();
+      const voice = voices.find((item) => item.lang.toLowerCase().startsWith(prefix));
       if (voice) utterance.voice = voice;
       window.speechSynthesis.speak(utterance);
     } catch (_) {
@@ -132,6 +134,134 @@
       }
     }
   }
+
+  /* ---------- Bahasa ---------- */
+
+  const I18N = window.PAUD_I18N;
+  const LANG_KEY = 'ayoBelajar.lang.v1';
+
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved && I18N.dict[saved]) return saved;
+    } catch (_) {
+      /* abaikan */
+    }
+    return 'id';
+  }
+
+  let langCode = detectLang();
+
+  function dict() {
+    return I18N.dict[langCode] || I18N.dict.id;
+  }
+
+  function langInfo() {
+    return I18N.langs.find((item) => item.code === langCode) || I18N.langs[0];
+  }
+
+  function t(key, vars) {
+    let text = dict().ui[key];
+    if (text === undefined) text = I18N.dict.id.ui[key] || key;
+    if (vars) {
+      Object.keys(vars).forEach((name) => {
+        text = text.split('{' + name + '}').join(String(vars[name]));
+      });
+    }
+    return text;
+  }
+
+  function renderLangList() {
+    const box = $('langList');
+    box.innerHTML = '';
+    I18N.langs.forEach((lang) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lang-chip' + (lang.code === langCode ? ' active' : '');
+      button.setAttribute('aria-pressed', lang.code === langCode ? 'true' : 'false');
+      const flag = document.createElement('span');
+      flag.className = 'lang-flag';
+      flag.setAttribute('aria-hidden', 'true');
+      flag.textContent = lang.flag;
+      const name = document.createElement('span');
+      name.textContent = lang.name;
+      button.appendChild(flag);
+      button.appendChild(name);
+      button.addEventListener('click', () => setLanguage(lang.code));
+      box.appendChild(button);
+    });
+  }
+
+  function openLang() {
+    renderLangList();
+    $('langOverlay').hidden = false;
+  }
+
+  function closeLang() {
+    $('langOverlay').hidden = true;
+  }
+
+  function setLanguage(code) {
+    if (!I18N.dict[code]) return;
+    if (code === langCode) {
+      closeLang();
+      return;
+    }
+    langCode = code;
+    try {
+      localStorage.setItem(LANG_KEY, code);
+    } catch (_) {
+      /* abaikan */
+    }
+    soundTap();
+    closeLang();
+    applyLanguage();
+  }
+
+  function updateColorSvgLabel() {
+    const svg = $('colorStage').querySelector('svg');
+    if (svg) svg.setAttribute('aria-label', t('colorSvgAria', { name: dict().pages[colorPageIndex] }));
+  }
+
+  function applyLanguage() {
+    const info = langInfo();
+    document.documentElement.lang = info.code;
+    document.documentElement.dir = info.dir || 'ltr';
+    document.title = t('brandTitle') + ' — PAUD';
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    $('langBtn').title = t('langButtonAria');
+    $('langBtn').setAttribute('aria-label', t('langButtonAria'));
+    $('langList').setAttribute('aria-label', t('langTitle'));
+    $('bookList').setAttribute('aria-label', t('bookListAria'));
+    $('colorPages').setAttribute('aria-label', t('colorPagesAria'));
+    $('colorPalette').setAttribute('aria-label', t('colorPaletteAria'));
+    renderLangList();
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    stopSpeech();
+    $('rewardOverlay').hidden = true;
+    if (currentScreen === 'counting') startCountingRound();
+    else if (currentScreen === 'reading') enterReading();
+    else if (currentScreen === 'coloring') {
+      renderColorPages();
+      renderPalette();
+      updateColorSvgLabel();
+    }
+  }
+
+  $('langBtn').addEventListener('click', () => {
+    soundTap();
+    openLang();
+  });
+  $('langClose').addEventListener('click', () => {
+    soundTap();
+    closeLang();
+  });
+  $('langOverlay').addEventListener('click', (event) => {
+    if (event.target === $('langOverlay')) closeLang();
+  });
 
   /* ---------- Navigasi layar ---------- */
 
@@ -164,7 +294,7 @@
     $('btnHome').hidden = name === 'home';
     $('rewardOverlay').hidden = true;
     if (name === 'counting') startCountingRound();
-    if (name === 'reading') startReadingRound();
+    if (name === 'reading') enterReading();
     if (name === 'coloring') initColoring();
     window.scrollTo(0, 0);
   }
@@ -184,20 +314,19 @@
   /* ---------- Game 1: Berhitung ---------- */
 
   const COUNT_ITEMS = [
-    { emoji: '🍎', name: 'apel' },
-    { emoji: '🍌', name: 'pisang' },
-    { emoji: '🐤', name: 'anak ayam' },
-    { emoji: '⭐', name: 'bintang' },
-    { emoji: '🎈', name: 'balon' },
-    { emoji: '🍓', name: 'stroberi' },
-    { emoji: '🚗', name: 'mobil' },
-    { emoji: '🐟', name: 'ikan' },
-    { emoji: '🌸', name: 'bunga' },
-    { emoji: '🧁', name: 'kue' },
-    { emoji: '🐝', name: 'lebah' },
-    { emoji: '🍪', name: 'biskuit' }
+    { emoji: '🍎' },
+    { emoji: '🍌' },
+    { emoji: '🐤' },
+    { emoji: '⭐' },
+    { emoji: '🎈' },
+    { emoji: '🍓' },
+    { emoji: '🚗' },
+    { emoji: '🐟' },
+    { emoji: '🌸' },
+    { emoji: '🧁' },
+    { emoji: '🐝' },
+    { emoji: '🍪' }
   ];
-  const NUMBER_WORDS = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'];
   const COUNT_ROUND = 8;
 
   let countIndex = 0;
@@ -214,19 +343,20 @@
 
   function nextCountQuestion() {
     if (countIndex >= COUNT_ROUND) {
-      finishRound('Berhitung', countCorrect, COUNT_ROUND, startCountingRound);
+      finishRound(t('gameCount'), countCorrect, COUNT_ROUND, startCountingRound);
       return;
     }
     countIndex += 1;
     countLocked = false;
-    $('countProgress').textContent = 'Soal ' + countIndex + ' dari ' + COUNT_ROUND;
+    $('countProgress').textContent = t('countProgress', { n: countIndex, total: COUNT_ROUND });
     $('countFeedback').textContent = '';
 
-    const item = pick(COUNT_ITEMS);
+    const itemIndex = COUNT_ITEMS.indexOf(pick(COUNT_ITEMS));
+    const item = { emoji: COUNT_ITEMS[itemIndex].emoji, name: dict().items[itemIndex] };
     const maxNumber = countIndex <= 3 ? 5 : 10;
     const target = randomInt(1, maxNumber);
     countTarget = target;
-    countPhrase = 'Ada berapa ' + item.name + '?';
+    countPhrase = t('countQuestion', { item: item.name });
 
     $('countQuestion').textContent = countPhrase;
     $('countSpeak').onclick = () => speak(countPhrase);
@@ -256,15 +386,15 @@
       button.type = 'button';
       button.className = 'option-btn';
       button.textContent = String(number);
-      button.setAttribute('aria-label', 'Angka ' + number);
-      button.addEventListener('click', () => answerCount(button, number, item));
+      button.setAttribute('aria-label', t('countAria', { n: number }));
+      button.addEventListener('click', () => answerCount(button, number));
       box.appendChild(button);
     });
 
     speak(countPhrase);
   }
 
-  function answerCount(button, number, item) {
+  function answerCount(button, number) {
     if (countLocked) return;
     if (number === countTarget) {
       countLocked = true;
@@ -272,13 +402,14 @@
       countCorrect += 1;
       addStars(1);
       soundCorrect();
-      $('countFeedback').textContent = 'Benar! ' + number + ' ' + item.name + ' sama dengan ' + NUMBER_WORDS[number] + '. 🎉';
-      speak('Benar! ' + NUMBER_WORDS[number]);
+      const word = dict().numbers[number];
+      $('countFeedback').textContent = t('countCorrect', { word });
+      speak(t('countCorrectSpeak', { word }));
       schedule(nextCountQuestion, 1500);
     } else {
       button.classList.add('wrong');
       soundWrong();
-      $('countFeedback').textContent = 'Belum tepat. Ayo hitung lagi dengan teliti!';
+      $('countFeedback').textContent = t('countWrong');
       setTimeout(() => button.classList.remove('wrong'), 450);
     }
   }
@@ -286,32 +417,31 @@
   /* ---------- Game 2: Membaca ---------- */
 
   const WORDS = [
-    { emoji: '🍎', word: 'apel' },
-    { emoji: '🍌', word: 'pisang' },
-    { emoji: '🐱', word: 'kucing' },
-    { emoji: '🐶', word: 'anjing' },
-    { emoji: '🏠', word: 'rumah' },
-    { emoji: '🌸', word: 'bunga' },
-    { emoji: '🐟', word: 'ikan' },
-    { emoji: '🚗', word: 'mobil' },
-    { emoji: '☀️', word: 'matahari' },
-    { emoji: '🦋', word: 'kupu-kupu' },
-    { emoji: '🐦', word: 'burung' },
-    { emoji: '⚽', word: 'bola' },
-    { emoji: '🐘', word: 'gajah' },
-    { emoji: '🍉', word: 'semangka' },
-    { emoji: '🥛', word: 'susu' },
-    { emoji: '🌳', word: 'pohon' },
-    { emoji: '🚂', word: 'kereta' },
-    { emoji: '🐔', word: 'ayam' },
-    { emoji: '🍚', word: 'nasi' },
-    { emoji: '🥚', word: 'telur' },
-    { emoji: '📚', word: 'buku' },
-    { emoji: '🐰', word: 'kelinci' },
-    { emoji: '🌟', word: 'bintang' },
-    { emoji: '🚲', word: 'sepeda' }
+    { emoji: '🍎' },
+    { emoji: '🍌' },
+    { emoji: '🐱' },
+    { emoji: '🐶' },
+    { emoji: '🏠' },
+    { emoji: '🌸' },
+    { emoji: '🐟' },
+    { emoji: '🚗' },
+    { emoji: '☀️' },
+    { emoji: '🦋' },
+    { emoji: '🐦' },
+    { emoji: '⚽' },
+    { emoji: '🐘' },
+    { emoji: '🍉' },
+    { emoji: '🥛' },
+    { emoji: '🌳' },
+    { emoji: '🚂' },
+    { emoji: '🐔' },
+    { emoji: '🍚' },
+    { emoji: '🥚' },
+    { emoji: '📚' },
+    { emoji: '🐰' },
+    { emoji: '🌟' },
+    { emoji: '🚲' }
   ];
-  const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const READ_ROUND = 8;
 
   let readIndex = 0;
@@ -327,34 +457,173 @@
     nextReadQuestion();
   }
 
+  /* ---------- Buku cerita ---------- */
+
+  const STORY_BOOKS = [
+    { id: 'kucing', icon: '🐱', pages: ['🐱', '🥛', '🐟', '⚽', '🌙'] },
+    { id: 'ikan', icon: '🐟', pages: ['🐟', '🐠', '🌿', '💧', '🌞'] },
+    { id: 'kupu', icon: '🦋', pages: ['🐛', '🌿', '🌙', '🦋', '🌸'] },
+    { id: 'kelinci', icon: '🐰', pages: ['🐰', '🥕', '🌳', '🦋', '🌙'] }
+  ];
+
+  let readMode = 'latihan';
+  let bookIndex = 0;
+  let bookPage = 0;
+  let bookFinished = false;
+  const finishedBooks = new Set();
+
+  function enterReading() {
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    stopSpeech();
+    setReadMode('latihan');
+  }
+
+  function setReadMode(mode) {
+    readMode = mode;
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    stopSpeech();
+    const isBook = mode === 'cerita';
+    $('readPractice').hidden = isBook;
+    $('readBook').hidden = !isBook;
+    document.querySelectorAll('#readTabs .page-chip').forEach((chip) => {
+      const active = chip.dataset.readmode === mode;
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (isBook) {
+      renderBookList();
+      openBook(bookIndex, false);
+    } else {
+      startReadingRound();
+    }
+  }
+
+  document.querySelectorAll('#readTabs .page-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (chip.dataset.readmode === readMode) return;
+      soundTap();
+      setReadMode(chip.dataset.readmode);
+    });
+  });
+
+  function renderBookList() {
+    const box = $('bookList');
+    box.innerHTML = '';
+    STORY_BOOKS.forEach((book, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'page-chip' + (index === bookIndex ? ' active' : '');
+      button.textContent = book.icon + ' ' + dict().books[index].title;
+      button.setAttribute('aria-pressed', index === bookIndex ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        if (index === bookIndex) return;
+        soundTap();
+        openBook(index, true);
+      });
+      box.appendChild(button);
+    });
+  }
+
+  function openBook(index, shouldSpeak) {
+    bookIndex = index;
+    bookPage = 0;
+    bookFinished = false;
+    stopSpeech();
+    renderBookList();
+    renderBookPage();
+    if (shouldSpeak) { soundTap(); speakBookPage(); }
+  }
+
+  function speakBookPage() {
+    if (bookFinished) {
+      speak(t('bookDoneSpeak', { title: dict().books[bookIndex].title }));
+      return;
+    }
+    speak(dict().books[bookIndex].pages[bookPage]);
+  }
+
+  function renderBookPage() {
+    const book = STORY_BOOKS[bookIndex];
+    const story = dict().books[bookIndex];
+    const total = book.pages.length;
+    $('bookEmoji').textContent = bookFinished ? '🎉' : book.pages[bookPage];
+    $('bookText').textContent = bookFinished
+      ? t('bookDoneText', { title: story.title })
+      : story.pages[bookPage];
+    $('readProgress').textContent = bookFinished
+      ? t('bookDoneProgress')
+      : t('bookPageProgress', { n: bookPage + 1, total });
+    $('bookPrev').textContent = t('bookPrev');
+    $('bookPrev').disabled = bookFinished || bookPage === 0;
+    $('bookNext').textContent = bookFinished
+      ? t('bookAgain')
+      : (bookPage === total - 1 ? t('bookFinish') : t('bookNext'));
+  }
+
+  $('bookPrev').addEventListener('click', () => {
+    if (bookFinished || bookPage === 0) return;
+    soundTap();
+    bookPage -= 1;
+    renderBookPage();
+    speakBookPage();
+  });
+
+  $('bookNext').addEventListener('click', () => {
+    const book = STORY_BOOKS[bookIndex];
+    if (bookFinished) {
+      soundTap();
+      openBook(bookIndex, true);
+      return;
+    }
+    if (bookPage < book.pages.length - 1) {
+      soundTap();
+      bookPage += 1;
+      renderBookPage();
+      speakBookPage();
+      return;
+    }
+    soundTap();
+    bookFinished = true;
+    if (!finishedBooks.has(book.id)) {
+      finishedBooks.add(book.id);
+      addStars(1);
+    }
+    renderBookPage();
+    soundWin();
+    speakBookPage();
+  });
+
   function nextReadQuestion() {
     if (readIndex >= READ_ROUND) {
-      finishRound('Membaca', readCorrect, READ_ROUND, startReadingRound);
+      finishRound(t('gameRead'), readCorrect, READ_ROUND, startReadingRound);
       return;
     }
     readIndex += 1;
     readLocked = false;
-    $('readProgress').textContent = 'Soal ' + readIndex + ' dari ' + READ_ROUND;
+    $('readProgress').textContent = t('readProgress', { n: readIndex, total: READ_ROUND });
     $('readFeedback').textContent = '';
 
-    readType = readIndex % 2 === 1 ? 'kata' : 'awal';
-    readItem = pick(WORDS);
+    const wordIndex = WORDS.indexOf(pick(WORDS));
+    readItem = { emoji: WORDS[wordIndex].emoji, word: dict().words[wordIndex] };
+    readType = (dict().letters && readIndex % 2 === 0) ? 'awal' : 'kata';
     const box = $('readOptions');
     box.innerHTML = '';
     const visual = $('readVisual');
 
     if (readType === 'kata') {
       readAnswer = readItem.word;
-      $('readPrompt').textContent = 'Kata apa yang cocok dengan gambar ini?';
+      $('readPrompt').textContent = t('readPromptKata');
       visual.innerHTML = '<span class="read-emoji">' + readItem.emoji + '</span>';
       $('readSpeak').onclick = () => speak(readItem.word);
-      const others = shuffle(WORDS.filter((entry) => entry.word !== readItem.word)).slice(0, 2);
-      shuffle([readItem.word].concat(others.map((entry) => entry.word))).forEach((word) => {
+      const others = shuffle(dict().words.filter((word) => word !== readItem.word)).slice(0, 2);
+      shuffle([readItem.word].concat(others)).forEach((word) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'option-btn option-word';
         button.textContent = word;
-        button.setAttribute('aria-label', 'Kata ' + word);
+        button.setAttribute('aria-label', t('readAriaKata', { word }));
         button.addEventListener('click', () => answerRead(button, word));
         box.appendChild(button);
       });
@@ -362,17 +631,18 @@
     } else {
       const letter = readItem.word.charAt(0).toUpperCase();
       readAnswer = letter;
-      $('readPrompt').textContent = 'Huruf awal kata ini apa?';
+      $('readPrompt').textContent = t('readPromptAwal');
       visual.innerHTML = '<span class="read-emoji">' + readItem.emoji + '</span>' +
         '<div class="read-word"><span class="letter-blank">?</span><span>' + readItem.word.slice(1) + '</span></div>';
       $('readSpeak').onclick = () => speak(readItem.word);
-      const others = shuffle(ALPHABET.filter((entry) => entry !== letter)).slice(0, 2);
+      const alphabet = dict().alphabet.split('');
+      const others = shuffle(alphabet.filter((entry) => entry !== letter)).slice(0, 2);
       shuffle([letter].concat(others)).forEach((option) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'option-btn option-letter';
         button.textContent = option;
-        button.setAttribute('aria-label', 'Huruf ' + option);
+        button.setAttribute('aria-label', t('readAriaAwal', { letter: option }));
         button.addEventListener('click', () => answerRead(button, option));
         box.appendChild(button);
       });
@@ -389,18 +659,18 @@
       addStars(1);
       soundCorrect();
       if (readType === 'kata') {
-        $('readFeedback').textContent = 'Benar! Ini ' + readItem.word + '. 🎉';
+        $('readFeedback').textContent = t('readCorrectKata', { word: readItem.word });
       } else {
-        $('readFeedback').textContent = 'Benar! ' + readAnswer + ' untuk ' + readItem.word + '. 🎉';
+        $('readFeedback').textContent = t('readCorrectAwal', { letter: readAnswer, word: readItem.word });
         $('readVisual').innerHTML = '<span class="read-emoji">' + readItem.emoji + '</span>' +
           '<div class="read-word"><span class="letter-full">' + readAnswer + '</span><span>' + readItem.word.slice(1) + '</span></div>';
       }
-      speak('Benar! ' + readItem.word);
+      speak(t('readCorrectSpeak', { word: readItem.word }));
       schedule(nextReadQuestion, 1700);
     } else {
       button.classList.add('wrong');
       soundWrong();
-      $('readFeedback').textContent = 'Belum tepat. Dengar lagi, lalu coba lagi!';
+      $('readFeedback').textContent = t('readWrong');
       setTimeout(() => button.classList.remove('wrong'), 450);
     }
   }
@@ -524,7 +794,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'page-chip' + (index === colorPageIndex ? ' active' : '');
-      button.textContent = page.icon + ' ' + page.name;
+      button.textContent = page.icon + ' ' + dict().pages[index];
       button.setAttribute('aria-pressed', index === colorPageIndex ? 'true' : 'false');
       button.addEventListener('click', () => {
         if (index === colorPageIndex) return;
@@ -540,13 +810,14 @@
   function renderPalette() {
     const box = $('colorPalette');
     box.innerHTML = '';
-    PALETTE.forEach((color) => {
+    PALETTE.forEach((color, index) => {
+      const name = dict().colors[index];
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'swatch' + (color.hex === paintColor ? ' active' : '');
       button.style.background = color.hex;
-      button.title = color.name;
-      button.setAttribute('aria-label', 'Warna ' + color.name);
+      button.title = name;
+      button.setAttribute('aria-label', t('colorSwatchAria', { name }));
       button.setAttribute('aria-pressed', color.hex === paintColor ? 'true' : 'false');
       button.addEventListener('click', () => {
         paintColor = color.hex;
@@ -559,6 +830,7 @@
 
   function renderColoringPage() {
     $('colorStage').innerHTML = COLOR_PAGES[colorPageIndex].svg;
+    updateColorSvgLabel();
   }
 
   $('colorStage').addEventListener('click', (event) => {
@@ -621,9 +893,9 @@
   function finishRound(title, correct, total, again) {
     const ratio = total > 0 ? correct / total : 0;
     const starCount = Math.max(1, Math.round(ratio * 3));
-    $('rewardTitle').textContent = correct === total ? 'Sempurna! 🎉' : ratio >= 0.6 ? 'Hebat!' : 'Bagus!';
+    $('rewardTitle').textContent = correct === total ? t('rewardPerfect') : ratio >= 0.6 ? t('rewardGreat') : t('rewardGood');
     $('rewardStars').textContent = '⭐'.repeat(starCount) + '☆'.repeat(3 - starCount);
-    $('rewardText').textContent = 'Kamu menjawab ' + correct + ' dari ' + total + ' soal dengan benar di permainan ' + title + '.';
+    $('rewardText').textContent = t('rewardText', { correct, total, title });
     $('rewardAgain').onclick = () => {
       $('rewardOverlay').hidden = true;
       soundTap();
@@ -635,6 +907,8 @@
     };
     $('rewardOverlay').hidden = false;
     soundWin();
-    speak(correct === total ? 'Sempurna! Kamu hebat!' : 'Hebat! Kamu menjawab ' + correct + ' soal dengan benar.');
+    speak(correct === total ? t('rewardSpeakPerfect') : t('rewardSpeakGreat', { correct }));
   }
+
+  applyLanguage();
 })();

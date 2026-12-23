@@ -12,39 +12,40 @@
     <button type="button" id="brandHome" class="brand" title="Ke menu utama">
       <span class="brand-mark" aria-hidden="true">🌈</span>
       <span class="brand-text">
-        <span class="brand-title">Ayo Belajar &amp; Bermain</span>
-        <span class="brand-sub">PAUD • Berhitung • Membaca • Mewarnai</span>
+        <span class="brand-title" data-i18n="brandTitle">Ayo Belajar &amp; Bermain</span>
+        <span class="brand-sub" data-i18n="brandSub">PAUD • Berhitung • Membaca • Mewarnai</span>
       </span>
     </button>
+    <button type="button" id="langBtn" class="lang-btn" title="Ganti bahasa" aria-label="Ganti bahasa">🌐</button>
     <div class="star-pill" title="Bintang yang sudah dikumpulkan">⭐ <span id="starTotal">0</span></div>
   </header>
 
   <main>
     <section id="screenHome" class="screen home-screen">
       <div class="hero">
-        <h2>Mau belajar apa hari ini? 😊</h2>
-        <p>Pilih permainan di bawah. Kumpulkan bintang sebanyak-banyaknya!</p>
+        <h2 data-i18n="homeTitle">Mau belajar apa hari ini? 😊</h2>
+        <p data-i18n="homeDesc">Pilih permainan di bawah. Kumpulkan bintang sebanyak-banyaknya!</p>
       </div>
       <div class="mode-grid">
         <button type="button" class="mode-card card-count" data-target="counting">
           <span class="mode-emoji" aria-hidden="true">🔢</span>
-          <strong>Berhitung</strong>
-          <span>Hitung benda dan pilih angkanya.</span>
+          <strong data-i18n="cardCount">Berhitung</strong>
+          <span data-i18n="cardCountDesc">Hitung benda dan pilih angkanya.</span>
         </button>
         <button type="button" class="mode-card card-read" data-target="reading">
           <span class="mode-emoji" aria-hidden="true">📖</span>
-          <strong>Membaca</strong>
-          <span>Cocokkan gambar dengan kata dan huruf.</span>
+          <strong data-i18n="cardRead">Membaca</strong>
+          <span data-i18n="cardReadDesc">Cocokkan kata dan huruf, atau baca buku cerita.</span>
         </button>
         <button type="button" class="mode-card card-color" data-target="coloring">
           <span class="mode-emoji" aria-hidden="true">🎨</span>
-          <strong>Mewarnai</strong>
-          <span>Sentuh gambar dan beri warna cerah.</span>
+          <strong data-i18n="cardColor">Mewarnai</strong>
+          <span data-i18n="cardColorDesc">Sentuh gambar dan beri warna cerah.</span>
         </button>
         <a class="mode-card card-draw" href="studio.html">
           <span class="mode-emoji" aria-hidden="true">🖍️</span>
-          <strong>Menggambar</strong>
-          <span>Gambar bebas dengan banyak kuas.</span>
+          <strong data-i18n="cardDraw">Menggambar</strong>
+          <span data-i18n="cardDrawDesc">Gambar bebas dengan banyak kuas.</span>
         </a>
       </div>
     </section>
@@ -52,7 +53,7 @@
     <section id="screenCounting" class="screen" hidden>
       <div class="game-panel">
         <div class="game-head">
-          <h2>🔢 Ayo Berhitung</h2>
+          <h2 data-i18n="countTitle">🔢 Ayo Berhitung</h2>
           <span class="progress" id="countProgress">Soal 1 dari 8</span>
         </div>
         <div class="question-row">
@@ -68,31 +69,50 @@
     <section id="screenReading" class="screen" hidden>
       <div class="game-panel">
         <div class="game-head">
-          <h2>📖 Ayo Membaca</h2>
+          <h2 data-i18n="readTitle">📖 Ayo Membaca</h2>
           <span class="progress" id="readProgress">Soal 1 dari 8</span>
         </div>
-        <div class="question-row">
-          <p class="question" id="readPrompt">Kata apa yang cocok dengan gambar ini?</p>
-          <button type="button" id="readSpeak" class="speak-btn" title="Dengar" aria-label="Dengar">🔊</button>
+        <div class="page-chips read-tabs" id="readTabs" role="group" aria-label="Pilih kegiatan membaca">
+          <button type="button" class="page-chip active" data-readmode="latihan" aria-pressed="true" data-i18n="tabPractice">📝 Latihan</button>
+          <button type="button" class="page-chip" data-readmode="cerita" aria-pressed="false" data-i18n="tabStory">📚 Buku Cerita</button>
         </div>
-        <div class="read-visual" id="readVisual"></div>
-        <div class="options" id="readOptions"></div>
-        <p class="feedback" id="readFeedback" role="status" aria-live="polite"></p>
+        <div id="readPractice">
+          <div class="question-row">
+            <p class="question" id="readPrompt">Kata apa yang cocok dengan gambar ini?</p>
+            <button type="button" id="readSpeak" class="speak-btn" title="Dengar" aria-label="Dengar">🔊</button>
+          </div>
+          <div class="read-visual" id="readVisual"></div>
+          <div class="options" id="readOptions"></div>
+          <p class="feedback" id="readFeedback" role="status" aria-live="polite"></p>
+        </div>
+        <div id="readBook" hidden>
+          <div class="page-chips" id="bookList" role="group" aria-label="Pilih buku cerita"></div>
+          <div class="book-reader">
+            <div class="book-page">
+              <span class="book-emoji" id="bookEmoji" aria-hidden="true">🐱</span>
+              <p class="book-text" id="bookText"></p>
+            </div>
+            <div class="book-actions">
+              <button type="button" id="bookPrev" class="big-btn">⬅️ Sebelumnya</button>
+              <button type="button" id="bookNext" class="big-btn primary">➡️ Berikutnya</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section id="screenColoring" class="screen" hidden>
       <div class="game-panel">
         <div class="game-head">
-          <h2>🎨 Ayo Mewarnai</h2>
-          <span class="progress">Pilih warna, lalu sentuh gambar</span>
+          <h2 data-i18n="colorTitle">🎨 Ayo Mewarnai</h2>
+          <span class="progress" data-i18n="colorHint">Pilih warna, lalu sentuh gambar</span>
         </div>
         <div class="page-chips" id="colorPages" role="group" aria-label="Pilih gambar"></div>
         <div class="palette" id="colorPalette" role="group" aria-label="Pilih warna"></div>
         <div class="color-stage" id="colorStage"></div>
         <div class="color-actions">
-          <button type="button" id="colorReset" class="big-btn">🧽 Hapus Warna</button>
-          <button type="button" id="colorSave" class="big-btn primary">💾 Simpan Gambar</button>
+          <button type="button" id="colorReset" class="big-btn" data-i18n="colorReset">🧽 Hapus Warna</button>
+          <button type="button" id="colorSave" class="big-btn primary" data-i18n="colorSave">💾 Simpan Gambar</button>
         </div>
       </div>
     </section>
@@ -104,12 +124,23 @@
       <h2 id="rewardTitle">Hebat!</h2>
       <p id="rewardText">Kamu menjawab semua soal dengan benar.</p>
       <div class="reward-actions">
-        <button type="button" id="rewardAgain" class="big-btn primary">🔁 Main Lagi</button>
-        <button type="button" id="rewardHome" class="big-btn">🏠 Kembali ke Menu</button>
+        <button type="button" id="rewardAgain" class="big-btn primary" data-i18n="rewardAgain">🔁 Main Lagi</button>
+        <button type="button" id="rewardHome" class="big-btn" data-i18n="rewardHome">🏠 Kembali ke Menu</button>
       </div>
     </section>
   </div>
 
+  <div class="overlay" id="langOverlay" hidden>
+    <section class="reward lang-dialog" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+      <h2 id="langTitle" data-i18n="langTitle">Pilih Bahasa</h2>
+      <div class="lang-list" id="langList" role="group" aria-label="Bahasa"></div>
+      <div class="reward-actions">
+        <button type="button" id="langClose" class="big-btn" data-i18n="langClose">Tutup</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="i18n.js"></script>
   <script src="paud.js"></script>
 </body>
 </html>

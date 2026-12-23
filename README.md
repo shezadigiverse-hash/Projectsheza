@@ -8,6 +8,7 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 - Empat kartu mode: Berhitung, Membaca, Mewarnai, dan Menggambar.
 - Bintang terkumpul (⭐) tersimpan di browser. Setiap jawaban benar mendapat 1 bintang.
 - Tombol 🏠 untuk kembali ke menu.
+- Tombol 🌐 untuk mengganti bahasa: Indonesia, English, Español, Français, Deutsch, Português, العربية, हिन्दी, 中文, dan 日本語. Pilihan bahasa tersimpan di browser. Bahasa Arab memakai arah kanan-ke-kiri.
 
 ### 🔢 Berhitung
 - 8 soal per babak. Anak menghitung benda (buah, hewan, balon, dan lain-lain) lalu memilih angka yang benar dari 3 pilihan.
@@ -19,7 +20,8 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 - 8 soal per babak dengan dua jenis soal bergantian:
   - **Kata**: lihat gambar, lalu pilih kata yang cocok.
   - **Huruf awal**: lihat gambar dan kata yang huruf depannya kosong, lalu pilih huruf yang benar.
-- Tombol 🔊 membacakan kata dengan suara Bahasa Indonesia.
+- Tombol 🔊 membacakan kata dengan suara bahasa yang dipilih.
+- Tab **📚 Buku Cerita**: 4 buku cerita pendek (5 halaman tiap buku) dengan gambar emoji, tombol halaman sebelumnya/berikutnya, dan suara baca otomatis. Menyelesaikan satu buku memberi 1 bintang.
 
 ### 🎨 Mewarnai
 - 4 gambar siap warna: Bunga, Ikan, Rumah, dan Kupu-kupu.
@@ -38,6 +40,7 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 | --- | --- |
 | `index.html` | Menu utama dan tiga permainan belajar |
 | `paud.css`, `paud.js` | Tampilan dan logika Berhitung, Membaca, Mewarnai |
+| `i18n.js` | Kamus 10 bahasa untuk semua teks dan isi permainan |
 | `studio.html` | Studio menggambar (Ayo Menggambar!) |
 | `style.css`, `app.js` | Tampilan dan logika studio menggambar |
 
