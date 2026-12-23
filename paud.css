@@ -236,8 +236,16 @@ button {
   background: linear-gradient(160deg, #ffe0ee, #ffc2dd);
 }
 
+.card-music {
+  background: linear-gradient(160deg, #e9deff, #cdb8ff);
+}
+
 .card-draw {
   background: linear-gradient(160deg, #dcf7d6, #b9ecb0);
+}
+
+.mode-grid .mode-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 /* ---------- Fokus keyboard ---------- */
@@ -251,6 +259,8 @@ button {
 .book-actions .big-btn:focus-visible,
 .lang-btn:focus-visible,
 .lang-chip:focus-visible,
+.xylo-key:focus-visible,
+.music-actions .big-btn:focus-visible,
 .home-btn:focus-visible,
 .brand:focus-visible {
   outline: 4px solid #2f80ed;
@@ -509,6 +519,58 @@ button {
   opacity: 0.45;
   cursor: not-allowed;
   transform: none;
+}
+
+/* ---------- Musik ---------- */
+
+.xylo {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(4px, 1.4vw, 10px);
+  padding: clamp(10px, 2vw, 18px);
+  margin-bottom: 16px;
+  background: #f6fbff;
+  border: 3px dashed #cfe3ff;
+  border-radius: 24px;
+  overflow-x: auto;
+}
+
+.xylo-key {
+  flex: 1 1 0;
+  min-width: 40px;
+  height: var(--key-h, 200px);
+  padding: 8px 2px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  color: #fff;
+  font-weight: 900;
+  font-size: clamp(0.8rem, 2.2vw, 1.1rem);
+  text-shadow: 0 1px 2px rgba(38, 52, 77, 0.35);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-shadow: 0 6px 0 rgba(38, 52, 77, 0.2);
+  transition: transform 0.08s ease, filter 0.1s ease;
+  touch-action: manipulation;
+}
+
+.xylo-key:hover {
+  filter: brightness(1.06);
+}
+
+.xylo-key:active,
+.xylo-key.playing {
+  transform: translateY(4px) scale(0.97);
+  filter: brightness(1.15);
+  box-shadow: 0 2px 0 rgba(38, 52, 77, 0.2);
+}
+
+.music-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
 }
 
 /* ---------- Mewarnai ---------- */

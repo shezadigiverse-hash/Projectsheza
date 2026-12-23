@@ -244,6 +244,7 @@
     $('rewardOverlay').hidden = true;
     if (currentScreen === 'counting') startCountingRound();
     else if (currentScreen === 'reading') enterReading();
+    else if (currentScreen === 'music') renderMusic();
     else if (currentScreen === 'coloring') {
       renderColorPages();
       renderPalette();
@@ -269,6 +270,7 @@
     home: $('screenHome'),
     counting: $('screenCounting'),
     reading: $('screenReading'),
+    music: $('screenMusic'),
     coloring: $('screenColoring')
   };
 
@@ -287,6 +289,7 @@
     clearTimeout(pendingTimer);
     pendingTimer = null;
     if (name !== currentScreen) stopSpeech();
+    if (name !== 'music') stopSong();
     currentScreen = name;
     Object.keys(SCREENS).forEach((key) => {
       SCREENS[key].hidden = key !== name;
@@ -295,6 +298,7 @@
     $('rewardOverlay').hidden = true;
     if (name === 'counting') startCountingRound();
     if (name === 'reading') enterReading();
+    if (name === 'music') initMusic();
     if (name === 'coloring') initColoring();
     window.scrollTo(0, 0);
   }
@@ -675,7 +679,151 @@
     }
   }
 
-  /* ---------- Game 3: Mewarnai ---------- */
+  /* ---------- Game 3: Musik ---------- */
+
+  const NOTE_FREQS = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25];
+  const KEY_COLORS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#8e24aa', '#ec407a'];
+  const MELODIES = [
+    { id: 'bintang', icon: '⭐', notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
+    { id: 'tangga', icon: '🪜', notes: [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0] }
+  ];
+  const MUSIC_BEAT = 0.42;
+
+  let musicSongIndex = 0;
+  let musicPlaying = false;
+  let musicTimers = [];
+  let musicKeyTimers = [];
+  let musicReady = false;
+  const musicDone = new Set();
+
+  function initMusic() {
+    if (musicReady) return;
+    musicReady = true;
+    renderMusic();
+  }
+
+  function renderMusicKeys() {
+    const box = $('xylo');
+    box.innerHTML = '';
+    const labels = dict().notes;
+    labels.forEach((label, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'xylo-key';
+      button.style.background = 'linear-gradient(180deg, ' + KEY_COLORS[index] + ', ' + KEY_COLORS[index] + 'cc)';
+      button.style.setProperty('--key-h', (220 - index * 16) + 'px');
+      button.textContent = label;
+      button.setAttribute('aria-label', t('noteAria', { note: label }));
+      button.addEventListener('click', () => playKey(index));
+      box.appendChild(button);
+    });
+  }
+
+  function playKey(index) {
+    ensureAudio();
+    tone(NOTE_FREQS[index], 0, 0.55, 'triangle', 0.2);
+    tone(NOTE_FREQS[index] * 2, 0, 0.22, 'sine', 0.05);
+    flashKey(index, 220);
+  }
+
+  function flashKey(index, duration) {
+    const key = $('xylo').children[index];
+    if (!key) return;
+    key.classList.add('playing');
+    const timer = setTimeout(() => key.classList.remove('playing'), duration);
+    musicKeyTimers.push(timer);
+  }
+
+  function renderSongs() {
+    const box = $('songList');
+    box.innerHTML = '';
+    MELODIES.forEach((melody, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'page-chip' + (index === musicSongIndex ? ' active' : '');
+      button.textContent = melody.icon + ' ' + dict().songs[index];
+      button.setAttribute('aria-pressed', index === musicSongIndex ? 'true' : 'false');
+      button.addEventListener('click', () => {
+        if (index === musicSongIndex && !musicPlaying) return;
+        stopSong();
+        musicSongIndex = index;
+        soundTap();
+        renderSongs();
+        $('musicFeedback').textContent = '';
+      });
+      box.appendChild(button);
+    });
+  }
+
+  function updateMusicPlayButton() {
+    $('musicPlay').textContent = musicPlaying ? t('musicStop') : t('musicPlay');
+  }
+
+  function renderMusic() {
+    stopSong();
+    renderMusicKeys();
+    renderSongs();
+    updateMusicPlayButton();
+    $('musicFeedback').textContent = '';
+    $('xylo').setAttribute('aria-label', t('musicKeysAria'));
+    $('songList').setAttribute('aria-label', t('musicSongsAria'));
+  }
+
+  function stopSong() {
+    musicTimers.forEach((timer) => clearTimeout(timer));
+    musicTimers = [];
+    musicKeyTimers.forEach((timer) => clearTimeout(timer));
+    musicKeyTimers = [];
+    Array.prototype.forEach.call($('xylo').children, (key) => key.classList.remove('playing'));
+    if (musicPlaying) {
+      musicPlaying = false;
+      updateMusicPlayButton();
+    }
+  }
+
+  function playSong() {
+    stopSong();
+    ensureAudio();
+    stopSpeech();
+    musicPlaying = true;
+    updateMusicPlayButton();
+    $('musicFeedback').textContent = '';
+    const melody = MELODIES[musicSongIndex];
+    melody.notes.forEach((note, index) => {
+      const start = index * MUSIC_BEAT;
+      tone(NOTE_FREQS[note], start, 0.5, 'triangle', 0.18);
+      tone(NOTE_FREQS[note] * 2, start, 0.2, 'sine', 0.05);
+      musicTimers.push(setTimeout(() => flashKey(note, 360), start * 1000));
+    });
+    const total = melody.notes.length * MUSIC_BEAT + 0.35;
+    musicTimers.push(setTimeout(finishSong, total * 1000));
+  }
+
+  function finishSong() {
+    musicPlaying = false;
+    musicTimers = [];
+    updateMusicPlayButton();
+    const melody = MELODIES[musicSongIndex];
+    if (!musicDone.has(melody.id)) {
+      musicDone.add(melody.id);
+      addStars(1);
+      soundWin();
+    } else {
+      soundCorrect();
+    }
+    $('musicFeedback').textContent = t('musicDone', { title: dict().songs[musicSongIndex] });
+  }
+
+  $('musicPlay').addEventListener('click', () => {
+    if (musicPlaying) {
+      stopSong();
+      soundTap();
+    } else {
+      playSong();
+    }
+  });
+
+  /* ---------- Game 4: Mewarnai ---------- */
 
   const SHAPE = 'fill="#ffffff" stroke="#2b3242" stroke-width="4" stroke-linejoin="round"';
   const OUTLINE = 'fill="none" stroke="#2b3242" stroke-width="4" stroke-linecap="round" pointer-events="none"';

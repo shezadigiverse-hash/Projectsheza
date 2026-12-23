@@ -5,7 +5,7 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 ## Fitur
 
 ### Menu utama
-- Empat kartu mode: Berhitung, Membaca, Mewarnai, dan Menggambar.
+- Lima kartu mode: Berhitung, Membaca, Mewarnai, Musik, dan Menggambar.
 - Bintang terkumpul (⭐) tersimpan di browser. Setiap jawaban benar mendapat 1 bintang.
 - Tombol 🏠 untuk kembali ke menu.
 - Tombol 🌐 untuk mengganti bahasa: Indonesia, English, Español, Français, Deutsch, Português, العربية, हिन्दी, 中文, dan 日本語. Pilihan bahasa tersimpan di browser. Bahasa Arab memakai arah kanan-ke-kiri.
@@ -22,6 +22,11 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
   - **Huruf awal**: lihat gambar dan kata yang huruf depannya kosong, lalu pilih huruf yang benar.
 - Tombol 🔊 membacakan kata dengan suara bahasa yang dipilih.
 - Tab **📚 Buku Cerita**: 4 buku cerita pendek (5 halaman tiap buku) dengan gambar emoji, tombol halaman sebelumnya/berikutnya, dan suara baca otomatis. Menyelesaikan satu buku memberi 1 bintang.
+
+### 🎵 Musik
+- Xylophone 8 nada (Do–Do) dengan warna pelangi. Sentuh tuts untuk memainkan nada.
+- 2 lagu anak: **Bintang Kecil** dan **Tangga Nada**. Tombol **Putar Lagu** memainkan lagu dan menyalakan tuts mengikuti nada. Tombol yang sama menjadi **Berhenti** saat lagu berjalan.
+- Menyelesaikan satu lagu memberi 1 bintang.
 
 ### 🎨 Mewarnai
 - 4 gambar siap warna: Bunga, Ikan, Rumah, dan Kupu-kupu.

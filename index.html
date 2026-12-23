@@ -42,6 +42,11 @@
           <strong data-i18n="cardColor">Mewarnai</strong>
           <span data-i18n="cardColorDesc">Sentuh gambar dan beri warna cerah.</span>
         </button>
+        <button type="button" class="mode-card card-music" data-target="music">
+          <span class="mode-emoji" aria-hidden="true">🎵</span>
+          <strong data-i18n="cardMusic">Musik</strong>
+          <span data-i18n="cardMusicDesc">Main xylophone dan ikuti lagu.</span>
+        </button>
         <a class="mode-card card-draw" href="studio.html">
           <span class="mode-emoji" aria-hidden="true">🖍️</span>
           <strong data-i18n="cardDraw">Menggambar</strong>
@@ -98,6 +103,21 @@
             </div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="screenMusic" class="screen" hidden>
+      <div class="game-panel">
+        <div class="game-head">
+          <h2 data-i18n="musicTitle">🎵 Ayo Bermusik</h2>
+          <span class="progress" data-i18n="musicHint">Sentuh tuts untuk memainkan nada</span>
+        </div>
+        <div class="page-chips" id="songList" role="group" aria-label="Pilih lagu"></div>
+        <div class="xylo" id="xylo" role="group" aria-label="Tuts musik"></div>
+        <div class="music-actions">
+          <button type="button" id="musicPlay" class="big-btn primary">▶️ Putar Lagu</button>
+        </div>
+        <p class="feedback" id="musicFeedback" role="status" aria-live="polite"></p>
       </div>
     </section>
 
