@@ -237,6 +237,9 @@
     $('bookList').setAttribute('aria-label', t('bookListAria'));
     $('colorPages').setAttribute('aria-label', t('colorPagesAria'));
     $('colorPalette').setAttribute('aria-label', t('colorPaletteAria'));
+    $('colorMediaInput').placeholder = t('mediaPlaceholder');
+    $('colorMediaInput').setAttribute('aria-label', t('mediaPlaceholder'));
+    $('colorMediaSources').setAttribute('aria-label', t('mediaSourcesAria'));
     renderLangList();
     clearTimeout(pendingTimer);
     pendingTimer = null;
@@ -684,12 +687,15 @@
   const NOTE_FREQS = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25];
   const KEY_COLORS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#8e24aa', '#ec407a'];
   const MELODIES = [
-    { id: 'bintang', icon: '⭐', notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
-    { id: 'tangga', icon: '🪜', notes: [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0] }
+    { id: 'bintang', icon: '⭐', beat: 0.42, notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
+    { id: 'tangga', icon: '🪜', beat: 0.42, notes: [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0] },
+    { id: 'jingle', icon: '🔔', beat: 0.32, notes: [2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, 4] },
+    { id: 'gembira', icon: '🎶', beat: 0.42, notes: [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1] },
+    { id: 'domba', icon: '🐑', beat: 0.34, notes: [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4, 2, 1, 0, 1, 2, 2, 2, 2, 1, 1, 2, 1, 0] },
+    { id: 'dayung', icon: '🚣', beat: 0.34, notes: [0, 0, 0, 1, 2, 2, 1, 2, 3, 4, 7, 7, 7, 4, 4, 4, 2, 2, 2, 0, 0, 0, 4, 3, 2, 1, 0] }
   ];
-  const MUSIC_BEAT = 0.42;
 
-  let musicSongIndex = 0;
+  let musicSongId = 'bintang';
   let musicPlaying = false;
   let musicTimers = [];
   let musicKeyTimers = [];
@@ -734,19 +740,42 @@
     musicKeyTimers.push(timer);
   }
 
+  function normalizeText(value) {
+    return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  }
+
+  function currentSongIndex() {
+    const index = MELODIES.findIndex((melody) => melody.id === musicSongId);
+    return index < 0 ? 0 : index;
+  }
+
   function renderSongs() {
     const box = $('songList');
     box.innerHTML = '';
+    const query = normalizeText($('songSearch').value);
+    const titles = dict().songs;
+    const found = [];
     MELODIES.forEach((melody, index) => {
+      const title = titles[index] || '';
+      if (!query || normalizeText(title).includes(query)) found.push({ melody, title });
+    });
+    if (!found.length) {
+      const empty = document.createElement('p');
+      empty.className = 'song-empty';
+      empty.textContent = t('musicNoSong');
+      box.appendChild(empty);
+      return;
+    }
+    found.forEach(({ melody, title }) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'page-chip' + (index === musicSongIndex ? ' active' : '');
-      button.textContent = melody.icon + ' ' + dict().songs[index];
-      button.setAttribute('aria-pressed', index === musicSongIndex ? 'true' : 'false');
+      button.className = 'page-chip' + (melody.id === musicSongId ? ' active' : '');
+      button.textContent = melody.icon + ' ' + title;
+      button.setAttribute('aria-pressed', melody.id === musicSongId ? 'true' : 'false');
       button.addEventListener('click', () => {
-        if (index === musicSongIndex && !musicPlaying) return;
+        if (melody.id === musicSongId && !musicPlaying) return;
         stopSong();
-        musicSongIndex = index;
+        musicSongId = melody.id;
         soundTap();
         renderSongs();
         $('musicFeedback').textContent = '';
@@ -761,6 +790,9 @@
 
   function renderMusic() {
     stopSong();
+    const search = $('songSearch');
+    search.placeholder = t('musicSearch');
+    search.setAttribute('aria-label', t('musicSearch'));
     renderMusicKeys();
     renderSongs();
     updateMusicPlayButton();
@@ -788,14 +820,14 @@
     musicPlaying = true;
     updateMusicPlayButton();
     $('musicFeedback').textContent = '';
-    const melody = MELODIES[musicSongIndex];
+    const melody = MELODIES[currentSongIndex()];
     melody.notes.forEach((note, index) => {
-      const start = index * MUSIC_BEAT;
+      const start = index * melody.beat;
       tone(NOTE_FREQS[note], start, 0.5, 'triangle', 0.18);
       tone(NOTE_FREQS[note] * 2, start, 0.2, 'sine', 0.05);
       musicTimers.push(setTimeout(() => flashKey(note, 360), start * 1000));
     });
-    const total = melody.notes.length * MUSIC_BEAT + 0.35;
+    const total = melody.notes.length * melody.beat + 0.35;
     musicTimers.push(setTimeout(finishSong, total * 1000));
   }
 
@@ -803,7 +835,8 @@
     musicPlaying = false;
     musicTimers = [];
     updateMusicPlayButton();
-    const melody = MELODIES[musicSongIndex];
+    const index = currentSongIndex();
+    const melody = MELODIES[index];
     if (!musicDone.has(melody.id)) {
       musicDone.add(melody.id);
       addStars(1);
@@ -811,8 +844,10 @@
     } else {
       soundCorrect();
     }
-    $('musicFeedback').textContent = t('musicDone', { title: dict().songs[musicSongIndex] });
+    $('musicFeedback').textContent = t('musicDone', { title: dict().songs[index] });
   }
+
+  $('songSearch').addEventListener('input', renderSongs);
 
   $('musicPlay').addEventListener('click', () => {
     if (musicPlaying) {

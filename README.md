@@ -25,8 +25,13 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 
 ### 🎵 Musik
 - Xylophone 8 nada (Do–Do) dengan warna pelangi. Sentuh tuts untuk memainkan nada.
-- 2 lagu anak: **Bintang Kecil** dan **Tangga Nada**. Tombol **Putar Lagu** memainkan lagu dan menyalakan tuts mengikuti nada. Tombol yang sama menjadi **Berhenti** saat lagu berjalan.
+- 6 lagu anak: **Bintang Kecil**, **Tangga Nada**, **Jingle Bells**, **Simfoni Gembira**, **Domba Kecil**, dan **Dayung Perahu**. Kolom pencarian **Cari lagu…** menyaring daftar lagu sesuai judul. Tombol lagu yang dipilih memutar lagu dan menyalakan tuts mengikuti nada. Tombol **Putar Lagu** menjadi **Berhenti** saat lagu berjalan.
 - Menyelesaikan satu lagu memberi 1 bintang.
+
+### 🔎 Panel pencarian musik & video
+- Ada di halaman **Mewarnai** (di bawah tombol Simpan Gambar) dan di studio **Menggambar** (tombol **🎵 Cari Musik** di bilah atas).
+- Anak mengetik judul lagu atau video, lalu memilih **YouTube**, **Google**, **Spotify**, atau **TikTok**. Hasil terbuka di tab baru, tanpa perlu daftar atau masuk.
+- Pencarian memakai pencarian resmi tiap layanan, jadi mencakup seluruh dunia. Situs-situs itu tidak bisa ditanam di dalam aplikasi, jadi hasil selalu dibuka di tab baru.
 
 ### 🎨 Mewarnai
 - 4 gambar siap warna: Bunga, Ikan, Rumah, dan Kupu-kupu.
@@ -43,9 +48,10 @@ Aplikasi web untuk anak PAUD (usia 3–6 tahun). Ada tiga permainan belajar: **B
 
 | File | Isi |
 | --- | --- |
-| `index.html` | Menu utama dan tiga permainan belajar |
-| `paud.css`, `paud.js` | Tampilan dan logika Berhitung, Membaca, Mewarnai |
+| `index.html` | Menu utama, permainan belajar, buku cerita, musik, mewarnai |
+| `paud.css`, `paud.js` | Tampilan dan logika Berhitung, Membaca, Musik, Mewarnai |
 | `i18n.js` | Kamus 10 bahasa untuk semua teks dan isi permainan |
+| `media-search.js`, `media-search.css` | Panel pencarian musik & video di Mewarnai dan Menggambar |
 | `studio.html` | Studio menggambar (Ayo Menggambar!) |
 | `style.css`, `app.js` | Tampilan dan logika studio menggambar |
 

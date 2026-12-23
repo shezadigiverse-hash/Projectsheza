@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Ayo Belajar &amp; Bermain — Game PAUD</title>
   <link rel="stylesheet" href="paud.css">
+  <link rel="stylesheet" href="media-search.css">
 </head>
 <body>
   <header class="topbar">
@@ -112,6 +113,10 @@
           <h2 data-i18n="musicTitle">🎵 Ayo Bermusik</h2>
           <span class="progress" data-i18n="musicHint">Sentuh tuts untuk memainkan nada</span>
         </div>
+        <div class="music-search-wrap">
+          <span aria-hidden="true">🔎</span>
+          <input type="search" id="songSearch" class="music-search" placeholder="Cari lagu…" aria-label="Cari lagu…" autocomplete="off">
+        </div>
         <div class="page-chips" id="songList" role="group" aria-label="Pilih lagu"></div>
         <div class="xylo" id="xylo" role="group" aria-label="Tuts musik"></div>
         <div class="music-actions">
@@ -133,6 +138,16 @@
         <div class="color-actions">
           <button type="button" id="colorReset" class="big-btn" data-i18n="colorReset">🧽 Hapus Warna</button>
           <button type="button" id="colorSave" class="big-btn primary" data-i18n="colorSave">💾 Simpan Gambar</button>
+        </div>
+        <div class="media-panel" data-media-panel>
+          <h3 class="media-title" data-i18n="mediaTitle">🔎 Cari musik &amp; video</h3>
+          <p class="media-hint" data-i18n="mediaHint">Ketik judul lagu atau video, lalu pilih tempat mencari.</p>
+          <div class="media-search-row">
+            <span aria-hidden="true">🔎</span>
+            <input type="search" id="colorMediaInput" class="media-input" placeholder="Cari lagu atau video…" aria-label="Cari lagu atau video…" autocomplete="off">
+          </div>
+          <div class="media-links" id="colorMediaSources" role="group" aria-label="Cari di internet"></div>
+          <p class="media-msg" data-media-msg hidden><span data-i18n="mediaEmpty">Tulis judul lagu atau video dulu.</span></p>
         </div>
       </div>
     </section>
@@ -162,5 +177,6 @@
 
   <script src="i18n.js"></script>
   <script src="paud.js"></script>
+  <script src="media-search.js"></script>
 </body>
 </html>
